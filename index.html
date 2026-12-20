@@ -1,0 +1,200 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>永夜契約：九宮格自走棋</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#efe8df;background:#090911;font:14px system-ui;--g:#f1cc88;--line:#41394f}main{max-width:1260px;margin:auto;padding:0 2% 18px}header,footer,.row,.side,.tools{display:flex;align-items:center;gap:10px}header{padding:14px 0;flex-wrap:wrap}h1,h2,h3{font-family:serif;letter-spacing:3px;margin:0;color:var(--g)}h1{font-size:26px}small,.hint{color:#aaa3bc;font-size:12px}.push{margin-left:auto}button,.money{color:inherit;font:inherit;border:1px solid #50445f;background:linear-gradient(#29263f,#171524);padding:8px 13px;border-radius:6px;cursor:pointer;touch-action:manipulation}button:hover:not(:disabled),.selected{border-color:var(--g)!important;box-shadow:0 0 14px #ebaf5344;filter:brightness(1.2)}button:disabled{opacity:.45;cursor:default}.money{background:#141320;color:var(--g);cursor:auto}.purple{color:#ce9fff}.gold{border-color:#ffdf98;background:linear-gradient(120deg,#c59250,#ffe2a0,#cd9348);color:#251627;font-weight:bold}.arena{position:relative;isolation:isolate;overflow:hidden;border:1px solid #695375;border-radius:12px;background:linear-gradient(#101126,#383166 48%,#855479 66%,#151528);box-shadow:inset 0 0 80px #070718}#sky{position:absolute;width:100%;height:100%;z-index:-1}.stage{text-align:center;padding:14px 0 5px;background:linear-gradient(#09081ade,transparent)}.stage small{color:#edcb94;letter-spacing:4px}.stage h2{margin-top:4px;color:#fff4dc}.boards{display:flex;justify-content:space-between;padding:0 5% 17px}.team{width:39%;max-width:435px}.side{font-weight:bold;color:#aadaff;letter-spacing:2px;margin-bottom:6px}.red{color:#ff9eaa;flex-direction:row-reverse}.side:after{content:'';height:1px;background:currentColor;flex:1;opacity:.45}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tile{position:relative;padding:0;height:clamp(78px,12vh,126px);background:#10132973;border:1px solid #999ed049;color:#c2beec66;font-size:21px}.tile.full{background:radial-gradient(ellipse at bottom,#3c5373bb,#101328ce);border-color:#799bd4aa}.enemy.full{background:radial-gradient(ellipse at bottom,#773249b0,#211024da);border-color:#c97180aa}.tile svg{height:76%;width:100%;position:absolute;left:0;top:0}.badge,.role{position:absolute;top:3px;left:4px;color:var(--c);font-size:16px;text-shadow:0 1px 3px black}.role{right:4px;left:auto;color:#eee5ff;font-size:11px}.name{position:absolute;bottom:11px;left:0;width:100%;font-size:12px;color:white;text-shadow:0 1px 4px #000,0 0 4px black}.bars{position:absolute;bottom:3px;left:8%;width:84%;background:#080918}.bars i{display:block;height:4px;background:#59eac2}.enemy i{background:#ff6079}.bars i+i{height:2px;margin-top:1px;background:#edc262}.dead{filter:grayscale(1);opacity:.32}.foot{background:#0e0d1eed;border-top:1px solid var(--line);padding:12px 2%;display:flex;align-items:center;gap:7px;flex-wrap:wrap}#bonus{display:flex;gap:6px;flex-wrap:wrap}#bonus button{color:var(--c);font-size:12px;padding:6px}#start{font: bold 18px serif;letter-spacing:3px;min-width:160px;padding:11px}.tools{margin-left:auto}footer{margin:17px 0 10px}#cards{display:grid;grid-template-columns:repeat(9,1fr);gap:8px}.card{text-align:center;position:relative;border:1px solid var(--line);background:linear-gradient(#201d32,#13121f);border-radius:7px;padding:4px}.card.on{border-color:#a68451}.card button{width:100%;font-size:12px;padding:4px}.card button:first-child{border:none;background:radial-gradient(ellipse,var(--c) -150%,transparent 70%);padding:0 0 6px}.card svg{display:block;height:66px;width:100%}.card b{color:#f5e4c7;font-size:14px}.card em{display:block;color:var(--c);font:12px system-ui}.card .badge{font-size:13px}.lock svg{filter:grayscale(.8);opacity:.6}#log{height:65px;overflow:auto;flex:1;line-height:21px;color:#c1bbd2;font-size:13px}.bottom{margin-top:13px;padding:8px 13px;border:1px solid #302b40;background:#12111d}dialog{color:#eee5ff;text-align:center;background:radial-gradient(ellipse at top,#36264b,#151326);border:1px solid #ac895d;border-radius:12px;width:min(430px,94vw);padding:28px 15px;line-height:1.8}dialog::backdrop{background:#050410bd}dialog svg{height:120px}dialog button{margin:4px}canvas{position:fixed;inset:0;pointer-events:none;z-index:5}#cast{position:absolute;top:52%;width:100%;text-align:center;color:#ffdfa0;font:bold 21px serif;text-shadow:0 0 8px black;pointer-events:none}#chest{color:var(--g);border-color:#896344}.flash{animation:hit .24s}@keyframes hit{30%{filter:brightness(4)}}@media(max-width:900px){#cards{grid-template-columns:repeat(5,1fr)}.boards{padding:4px 2% 12px}.team{width:45%}.tile{height:11vw}.grid{gap:3px}header{gap:5px}button,.money{padding:6px}.hint{display:none}}@media(max-width:620px){h1{width:100%;font-size:21px}.money,header button{font-size:12px}.team{width:49%}.tile{height:18vw}.tile .role{display:none}.badge{font-size:11px}.name{font-size:10px}.tile svg{top:5%}.side{font-size:12px}.stage{padding-bottom:45px}#cards{grid-template-columns:repeat(3,1fr)}#cast{top:26%;z-index:2}.bottom{flex-wrap:wrap}#log{min-width:65%}.tools{margin:auto}}
+</style>
+<main><header><h1>☾ 永夜契約 <small>九宮格自走棋</small></h1><span class="money push" id="fund"></span><button id="chest"></button><button id="sound"></button><button id="help">說明</button></header>
+<section class="arena"><svg id="sky" viewBox="0 0 1200 500" preserveAspectRatio="none"></svg><div class="stage"><small id="stage"></small><h2 id="title"></h2></div><div class="boards"><div class="team"><div class="side" id="count"></div><div class="grid" id="left"></div></div><div class="team"><div class="side red">敵方陣容</div><div class="grid" id="right"></div></div></div><div id="cast"></div>
+<div class="foot"><b>羈絆</b><div id="bonus"></div><div class="tools"><button id="speed"></button><button id="skip">略過</button><button id="start" class="gold">開始戰鬥</button></div></div></section>
+<footer><h3>契約英靈</h3><small id="owned"></small><span class="push hint">點擊肖像上陣或撤下　✦　拖曳或依序點選兩格換位</span></footer><div id="cards"></div>
+<div class="row bottom"><h3>戰報</h3><div id="log" aria-live="polite"></div><button id="reset">重置存檔</button></div></main>
+<canvas></canvas><dialog></dialog>
+<script>
+const $=s=>document.querySelector(s), dialog=$('dialog'),range=n=>Array.from({length:n},(_,i)=>i),pick=a=>a[Math.floor(Math.random()*a.length)]
+let sky='<defs><radialGradient id="halo"><stop stop-color="#fff9ee"/><stop offset=".34" stop-color="#e5d7ff"/><stop offset=".36" stop-color="#baa0ff" stop-opacity=".6"/><stop offset="1" stop-color="#998aff" stop-opacity="0"/></radialGradient></defs><circle cx="600" cy="153" r="134" fill="url(#halo)"/>'
+for(let i=0;i<220;i++)sky+='<circle fill="#fff9" cx="'+Math.random()*1200+'" cy="'+Math.random()*290+'" r="'+Math.random()*1.6+'"/>'
+for(let j=0;j<3;j++){
+let c=['#30294d','#201d39','#100f21'][j]
+sky+='<polygon fill="'+c+'" points="0,500 '+range(61).map(i=>i*20+','+(260+j*75+Math.random()*45-Math.abs(i-30)*3)).join(' ')+' 1200,500"/>'
+if(!j)for(let i=-5;i<=5;i++){let x=600+i*15,y=196+Math.abs(i)*20-(i%2?0:26)
+sky+='<path fill="#211d39" d="M'+x+' '+y+'l-11 56h3v123h16v-123h3Z'+'"/>'+range(4).map(k=>'<rect fill="#ffbd87" width="2" height="6" x="'+x+'" y="'+(y+63+k*14)+'"/>').join('')}
+for(let i=0;i<85;i++){let x=Math.random()*1200,y=260+j*62+Math.random()*60-Math.abs(x-600)*.15;sky+='<path fill="'+c+'" d="M'+x+' '+y+'l-14 60h6l-15 36h46l-15-36h6Z"/>'}}
+$('#sky').innerHTML=sky
+const roles=['坦克','爆發','輸出','控場','治療'], factions=['聖光','暗影','秘法'],colors=['#ffd680','#f78cba','#be9aff'],sig=['✦','☾','◇'],icons=['🛡︎','⚔︎','➶','❄︎','✚']
+const H=[
+['雷昂',0,0,'曙光壁壘','嘲諷兩次行動，獲得生命五成護盾','#e9b552'],
+['薇菈',1,1,'血月處刑','突襲後排，造成四倍傷害','#e74575'],
+['伊芙',2,2,'星隕箭雨','對全體造成一點六倍傷害','#8b71ff'],
+['凜霜',3,2,'極寒封印','冰凍兩名敵人一次行動並造成傷害','#54cdeb'],
+['露西亞',4,0,'聖詠','全隊恢復三倍攻擊力的生命','#ffab83'],
+['莫德',0,1,'黑鐵牢獄','嘲諷並獲得護盾，震擊全體','#ad4157'],
+['希爾',2,0,'裁決之槍','三倍傷害並暈眩一名敵人','#e7e5aa'],
+['夜鴉',3,1,'夢魘降臨','攻擊全體並削減四十怒氣','#af53bf'],
+['梅琳',1,2,'虛空裂隙','重創後排並波及全體','#3d9cde']]
+function portrait(i){
+let c=H[i][5],f=colors[H[i][2]],crown=['M28 36L19 9 40 23 50 2 60 23 81 9 72 36','M31 40Q4 28 15 2Q18 22 41 19L50 32 59 19Q82 22 85 2Q96 28 69 40','M22 43L36 14 50 4 64 14 78 43 50 26','M25 39L18 10 36 25 35 5 46 21 50 0 54 21 65 5 64 25 82 10 75 39','M19 32L6 7 37 22 50 12 63 22 94 7 81 32 50 23','M34 37Q-2 29 11 1L32 19 50 17 68 19 89 1Q102 29 66 37','M21 40L3 14 28 24 13 0 50 24 87 0 72 24 97 14 79 40','M16 36L37 8 72 1 60 15 87 32 52 24','M10 36L31 24 50 0 69 24 90 36 48 27'][i]
+return `<svg viewBox="0 0 100 90"><circle cx="50" cy="45" r="37" stroke="${c}" fill="none"/><path d="M8 83L24 50Q17 22 50 12Q83 22 76 50L92 83Z" fill="${c}" stroke="${f}"/><path fill="#141125" d="M17 78L32 35 50 21 68 35 83 78Z"/><path d="${crown}Z" stroke="${f}" fill="${c}"/><path d="M50 22L56 31 50 39 44 31Z" fill="white"/>${[1,-1].map(s=>`<g transform="translate(50 0) scale(${s} 1)"><path fill="#302640" d="M0 34L21 26 19 53 0 69 7 51Z"/><path fill="${f}" d="M3 48L17 41 12 49 5 51Z"/><path fill="white" d="M5 48L13 45 10 49Z"/><path fill="${c}" stroke="${f}" d="M0 73L27 50 46 66 35 68 43 81 6 86Z"/><path fill="#1b152c" d="M0 79L28 58 39 65 25 66 36 79 0 88Z"/></g>`).join('')}<circle cx="50" cy="76" r="11" fill="#171426" stroke="${f}"/><text x="50" y="82" font-size="16" text-anchor="middle" fill="${f}">${icons[H[i][1]]}</text></svg>`}
+const key='nightGrid1',fresh=()=>({n:1,g:500,s:30,l:[1,1,1,1,1,0,0,0,0],stars:Array(9).fill(1),p:[2,-1,-1,4,-1,0,-1,3,1],t:Date.now(),mute:false,v:1})
+let D=fresh(),battle=false,sel=-1,units=[],timer,turn,ac,drag=-1
+try{D=JSON.parse(localStorage.getItem(key))||D}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(D))}catch{$('#help').textContent='說明（無法存檔）'}}
+function fx(k){
+if(D.mute)return
+try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()
+;[[550],[230],[95],[150,80],[294,440,587],[660,880],[392,494,587,784],[294,247,196],[800,1050,1320]][k].forEach((f,i)=>{
+let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type=k>0&&k<4?'sawtooth':'sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(k<4?f*.32:f*1.05,t+.13);g.gain.setValueAtTime(.045,t);g.gain.exponentialRampToValueAtTime(.0001,t+(k<4?.16:.5));o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.51)})}catch{}}
+document.addEventListener('click',()=>fx(0),true)
+function pop(html){dialog.innerHTML=html+'<p></p><button onclick="dialog.close()">關閉</button>';dialog.showModal()}
+function log(t){let e=$('#log');e.innerHTML+='<div>'+t+'</div>';e.scrollTop=e.scrollHeight}
+const stages=['暮色森林','荒蕪墓園','血棘長廊','霜語祭壇','黑鐵王座','沉沒聖堂','幻月之塔','亡魂要塞','星蝕深淵','永夜之巔'],waves=[[5,7,2],[0,1,3,6],[5,1,7,4],[0,3,8,2,4],[5,1,7,3],[0,5,2,6,4],[5,3,7,8,4],[0,5,1,8,6],[5,7,3,4,1],[8,0,5,7,4]]
+const allies=()=>D.p.filter(i=>i>=0),boss=()=>D.n===5||D.n===10
+function stats(i,l,s,b=false){let r=H[i][1],m=(1+.17*(l-1))*(1+.32*(s-1))*(i>=5?1.09:1)
+return {max:Math.round([1250,700,790,830,810][r]*m*(b?2:1)),atk:Math.round([96,165,145,114,108][r]*m*(b?1.35:1)),spd:[86,124,108,103,95][r]+i}}
+const effects=['護盾與治療提升 35%','暴擊率增加 18%，吸血 15%','每次攻擊額外獲得 16 怒氣','承傷降低 18%','暴擊傷害提升 50%','攻擊提升 20%','初始怒氣增加 35','每次行動恢復 6% 生命']
+function bonds(ids){return effects.map((_,j)=>ids.filter(i=>j<3?H[i][2]===j:H[i][1]===j-3).length)}
+function setup(){
+units=[]
+let w=waves[(D.n-1)%10],a=bonds(allies())
+function add(i,p,e,b){
+let st=e?stats(i,D.n,1,b):stats(i,D.l[i],D.stars[i]),z=e?[]:a.map(x=>x>=2)
+units.push({...st,i,p,e,b,z,r:H[i][1],hp:st.max,shield:z[0]?Math.round(st.max*.15):0,rage:z[6]?35:0,time:100/st.spd,stun:0,taunt:0,name:(b?'魔王・':'')+H[i][0]})}
+D.p.forEach((i,p)=>{if(i>=0)add(i,p,false,false)})
+w.forEach((i,j)=>add(i,[[3,2,8,4,5],[5,0,6,4,8]][+(D.n===10)][j],true,boss()&&!j))
+}
+function boards(){
+for(let e of [false,true])$(e?'#right':'#left').innerHTML=range(9).map(p=>{
+let u=units.find(x=>x.p===p&&x.e===e),h=u&&H[u.i],f=h&&h[2]
+return `<button class="tile ${e?'enemy':sel===p?'selected':''} ${u?'full':''} ${u&&!u.hp?'dead':''}" data-p="${p}" draggable="${!!u&&!e&&!battle}" title="${u?u.name+' '+roles[u.r]+' '+u.hp+'/'+u.max+' 護盾 '+u.shield+' 怒氣 '+u.rage:'空位'}">${u?portrait(u.i)+'<span class="badge" style="--c:'+colors[f]+'">'+sig[f]+'</span><span class="role">'+roles[u.r]+'</span><span class="name">'+(u.stun?'❄':u.taunt?'⚑':'')+u.name+(u.shield?' ◈':'')+'</span><span class="bars"><i style="width:'+100*u.hp/u.max+'%"></i><i style="width:'+u.rage+'%"></i></span>':'＋'}</button>`}).join('')
+}
+function chest(){
+let t=Math.min(28800,Math.max(0,Math.floor((Date.now()-D.t)/1000))),g=Math.floor(t/6),s=Math.floor(t/300)
+$('#chest').textContent='▣ 掛機寶箱　'+[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(x=>String(x).padStart(2,'0')).join(':')
+$('#chest').title='領取 '+g+' 金幣、'+s+' 契約碎片（上限八小時）'
+return {g,s,t}}
+function hud(){
+$('#fund').innerHTML='◉ '+D.g+' 金幣　<span class="purple">♦ '+D.s+' 碎片</span>'
+$('#sound').textContent=D.mute?'音效關':'音效開'
+$('#speed').textContent=D.v+'×'
+chest();save()}
+$('#chest').onclick=()=>{let {g,s,t}=chest();if(!g)return log('寶箱每六秒累積一枚金幣，每五分鐘一枚碎片。')
+D.g+=g;D.s+=s;D.t=Date.now();hud();fx(8);log('開啟寶箱，獲得 '+g+' 金幣、'+s+' 契約碎片。')}
+setInterval(chest,1000)
+$('#sound').onclick=()=>{D.mute=!D.mute;hud();fx(0)}
+$('#speed').onclick=()=>{D.v=3-D.v;hud()}
+function render(){
+sel=-1;setup();boards();hud()
+$('#stage').textContent=(boss()?'♛ 首領戰　':'✦ ')+(D.n>10?'無盡 '+(D.n-10):'第 '+D.n+' 關')+' ✦'
+$('#title').textContent=stages[(D.n-1)%10]
+$('#count').textContent='我方陣容　'+allies().length+' / 5'
+$('#owned').textContent='已招募 '+D.l.filter(Boolean).length+' / 9'
+$('#bonus').innerHTML=bonds(allies()).map((n,j)=>j>=3&&n<2?'':`<button onclick="guide()" style="--c:${n<2?'#938ca4':colors[j]||'#91e6cc'}" title="${effects[j]}">${sig[j]||''} ${[...factions,...roles][j]} ${n}/2${n>=2?' '+['增療','吸血','回怒','減傷','暴傷','強攻','先機','再生'][j]:''}</button>`).join('')
+$('#cards').innerHTML=H.map(([name,r,f],i)=>{
+let on=allies().includes(i),l=D.l[i]
+return `<div class="card ${on?'on':l?'':'lock'}" style="--c:${colors[f]}"><button onclick="deploy(${i})" draggable="${!!l}"><span class="badge">${on?'✓ 上陣':l?'候補':'未招募'}</span>${portrait(i)}<b>${name}</b><em>${sig[f]} ${factions[f]} · ${roles[r]}</em><small>${l?'等級 '+l+'　★'+D.stars[i]:'♦ 30 碎片'}</small></button><button onclick="detail(${i})">${l?'養成':'招募'}</button></div>`}).join('')
+$('#start').disabled=!allies().length;$('#skip').hidden=true;$('#start').textContent='開始戰鬥';$('#cards').style.pointerEvents=''
+}
+function guide(){pop('<h2>永夜契約</h2><p>點選肖像上陣或撤下，最多五人。拖曳肖像至指定位置，或依序點兩格換位。我方右列為前排。爆發優先攻擊後排，滿怒下次行動施放絕技。◈ 表示護盾。點敵人查看能力。</p>同陣營或職業兩人使全隊獲得加成<p>'+effects.map((x,i)=>[...factions,...roles][i]+'　'+x).join('<br>')+'</p>寶箱每六秒一金幣，每五分鐘一碎片，上限八小時。領取會重新計時。通過十關解鎖無盡模式。')}
+$('#help').onclick=guide
+$('#reset').onclick=()=>{if(!battle&&confirm('確定清除所有進度並重新開始？')){D=fresh();render();$('#log').innerHTML=''}}
+function deploy(i,p){
+if(battle)return
+if(!D.l[i])return detail(i)
+let from=D.p.indexOf(i)
+if(p===undefined){if(from>=0){D.p[from]=-1;return render()}p=[5,2,8,4,0,6,3,1,7].find(x=>D.p[x]<0)}
+if(from>=0)D.p[from]=D.p[p]
+else if(allies().length>=5&&D.p[p]<0)return log('陣容已滿，請先撤下一人或拖至已佔用的位置替換。')
+D.p[p]=i;render()}
+const pos=e=>Number(e.target.closest('.tile')?.dataset.p)
+$('#left').onclick=e=>{let p=pos(e);if(battle||isNaN(p))return
+if(sel>=0)deploy(D.p[sel],p);else if(D.p[p]>=0){sel=p;boards()}}
+$('#right').onclick=e=>{let u=units.find(x=>x.e&&x.p===pos(e));if(u&&!battle)detail(u.i,u)}
+document.ondragstart=e=>{if(battle)return e.preventDefault()
+let card=e.target.closest('.card');drag=card?[...$('#cards').children].indexOf(card):D.p[pos(e)]
+if(!D.l[drag])return e.preventDefault()
+e.dataTransfer.setData('text/plain',drag)}
+document.ondragend=()=>drag=-1
+$('#left').ondragover=e=>e.preventDefault()
+$('#left').ondrop=e=>{e.preventDefault();if(drag>=0&&!isNaN(pos(e)))deploy(drag,pos(e))}
+function detail(i,u){
+if(battle)return
+let [name,r,f,skill,desc]=H[i],l=D.l[i],s=D.stars[i],a=u||stats(i,l||1,s)
+pop(portrait(i)+'<h2>'+(u?u.name:name)+'</h2>'+factions[f]+' · '+roles[r]+'　等級 '+(u?D.n:l||1)+(u?'':'　★'+s)+'<p>生命 '+a.max+'　攻擊 '+a.atk+'　速度 '+a.spd+'</p><h3>'+skill+'</h3>'+desc+'<p></p>'+(u?'':(l?`<button onclick="buy(${i},0)" ${D.g<l*60?'disabled':''}>升級 ◉ ${l*60}</button><button onclick="buy(${i},1)" ${D.s<s*20?'disabled':''}>升星 ♦ ${s*20}</button>`:`<button onclick="buy(${i},2)" ${D.s<30?'disabled':''}>招募 ♦ 30</button>`)+`<p>持有 ◉ ${D.g}　♦ ${D.s}</p>`))}
+function buy(i,k){if(battle)return
+let cost=[D.l[i]*60,D.stars[i]*20,30][k],key=k?'s':'g'
+if(D[key]<cost)return
+D[key]-=cost;if(k===1)D.stars[i]++;else D.l[i]++
+fx(8);render();detail(i)}
+const canvas=$('canvas'),ctx=canvas.getContext('2d')
+let sparks=[],fast=false,castTimer
+function point(u){let el=$(u.e?'#right':'#left').children[u.p],r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,el]}
+function effect(a,b,t,c,big){
+if(fast)return
+let [x,y]=point(a),[X,Y,el]=point(b)
+el.classList.add('flash')
+sparks.push({x,y,X,Y,t,c,big,start:performance.now(),bits:range(big?24:10).map(()=>[Math.random()*110-55,Math.random()*100-60])})
+if(sparks.length===1)requestAnimationFrame(draw)}
+function draw(now){
+canvas.width=innerWidth;canvas.height=innerHeight
+sparks=sparks.filter(({x,y,X,Y,t,c,big,start,bits})=>{
+let d=Math.max(0,(now-start)/540)
+if(d>=1)return false
+ctx.globalAlpha=1-d;ctx.shadowBlur=12;ctx.shadowColor=c;ctx.strokeStyle=c;ctx.fillStyle=c
+if(d<.36){ctx.lineWidth=big?7:3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.moveTo(X-27,Y+29);ctx.lineTo(X+27,Y-29);ctx.stroke()}
+if(big){ctx.beginPath();ctx.arc(X,Y,d*85,0,7);ctx.lineWidth=3;ctx.stroke()}
+for(let [i,j] of bits)ctx.fillRect(X+i*d,Y+j*d,3,3)
+ctx.font='bold '+(big?25:19)+'px serif';ctx.textAlign='center';ctx.strokeStyle='#160e24';ctx.lineWidth=3;ctx.strokeText(t,X,Y-13-d*60);ctx.fillText(t,X,Y-13-d*60);return true})
+if(sparks.length)requestAnimationFrame(draw)}
+function step(){
+turn++
+let alive=units.filter(x=>x.hp),a=alive.sort((x,y)=>x.time-y.time)[0],friends=alive.filter(x=>x.e===a.e),foes=alive.filter(x=>x.e!==a.e)
+a.time+=100/a.spd
+if(a.taunt)a.taunt--
+let ult=a.rage>=100,txt=(a.e?'敵方 ':'我方 ')+a.name,critical=false
+function heal(b,n){n=Math.min(b.max-b.hp,Math.round(n*(a.z[0]?1.35:1)));b.hp+=n;if(n)effect(a,b,'+'+n,'#7affbf',ult)}
+function hit(b,m){
+if(!b.hp)return
+let crit=Math.random()<(a.z[1]?.28:.1),v=Math.round(a.atk*m*(a.z[5]?1.2:1)*(crit?(a.z[4]?2.2:1.7):1)*(b.z[3]?.82:1)*(b.r===0?.8:1)),block=Math.min(b.shield,v)
+b.shield-=block;v-=block;b.hp=Math.max(0,b.hp-v)
+critical=critical||crit;txt+='　'+b.name+' '+(crit?'暴擊':'')+'−'+v+(b.hp?'':' 倒下')
+effect(a,b,(crit?'暴擊 ':'')+'−'+v,crit?'#ffcc57':a.e?'#ff859c':'#e1c2ff',crit||ult)
+if(a.z[1])heal(a,v*.15)}
+let col=x=>(x.e?1:-1)*(x.p%3)*(a.r===1?-1:1)
+foes.sort((x,y)=>y.taunt-x.taunt||col(x)-col(y)||x.hp-y.hp)
+let b=foes[0]
+if(a.stun){a.stun--;txt+=' 被冰封，無法行動';ult=false}
+else{
+if(a.z[7])heal(a,a.max*.06)
+if(ult){
+a.rage=0;txt+=' 施放【'+H[a.i][3]+'】'
+switch(a.i){
+case 0:case 5:a.taunt=2;a.shield+=Math.round(a.max*.5*(a.z[0]?1.35:1));if(a.i===5)foes.forEach(x=>hit(x,1));break
+case 1:hit(b,4);break
+case 2:foes.forEach(x=>hit(x,1.6));break
+case 3:foes.slice(0,2).forEach(x=>{hit(x,1.5);x.stun=1});break
+case 4:friends.forEach(x=>heal(x,a.atk*3));break
+case 6:hit(b,3);b.stun=1;break
+case 7:foes.forEach(x=>{hit(x,1.2);x.rage=Math.max(0,x.rage-40)});break
+case 8:hit(b,2);foes.forEach(x=>hit(x,1));break}
+}else{a.rage=Math.min(100,a.rage+34+(a.z[2]?16:0));hit(b,1)}
+if(!fast){fx(ult?a.i===4?5:4:1);if(!ult)setTimeout(()=>fx(critical?3:2),55)
+if(ult){effect(a,a,'✦','#ffd691',true);$('#cast').textContent=H[a.i][3];clearTimeout(castTimer);castTimer=setTimeout(()=>$('#cast').textContent='',480)}
+if((ult||critical)&&$('.arena').animate)$('.arena').animate([{transform:'translateX(-3px)'},{transform:'translateX(3px)'},{transform:'none'}],160)}}
+if(!fast){log(txt);let flashes=[...document.querySelectorAll('.flash')].map(el=>[el.parentNode,el.dataset.p]);boards();flashes.forEach(([el,p])=>el.children[p].classList.add('flash'))}
+let score=e=>units.reduce((n,x)=>n+(x.e===e?x.hp/x.max:0),0)
+if(!score(true)||!score(false)||turn>=180)return end(score(false)>score(true))
+if(!fast)timer=setTimeout(step,(ult?860:critical?580:405)/D.v)}
+function begin(){
+if(battle||!allies().length)return
+dialog.close();battle=true;fast=false;turn=0;sel=-1;setup();boards()
+$('#log').innerHTML='';$('#skip').hidden=false;$('#start').disabled=true;$('#start').textContent='戰鬥中';$('#reset').disabled=true;$('#cards').style.pointerEvents='none';step()}
+function end(win){
+battle=false;$('#reset').disabled=false;$('#cast').textContent=''
+let n=D.n,g=win?320+100*n:70,s=win?15+(boss()?20:0):2
+D.g+=g;D.s+=s;if(win)D.n++
+fx(win?6:7);render()
+let result=win?'戰鬥勝利':'戰鬥失敗'
+log(result+'　獲得 '+g+' 金幣、'+s+' 契約碎片')
+pop('<h2>✦ '+result+' ✦</h2><p>'+stages[(n-1)%10]+'　共 '+turn+' 次行動</p>'+(turn>=180?'依剩餘生命比例總和判定<br>':'')+(win&&n===10?'已解鎖無盡模式！':win?'':'可先提升等級或調整前後排。')+'<p class="money">◉ 金幣 +'+g+'　♦ 契約碎片 +'+s+'</p><button class="gold" onclick="begin()">'+(win?'挑戰下一關':'再次挑戰')+'</button>')}
+$('#start').onclick=begin
+$('#skip').onclick=()=>{if(!battle)return;clearTimeout(timer);fast=true;while(battle)step()}
+render();log('契約已締結。右列為我方前排，點選敵人可查看絕技。')
+</script></html>
