@@ -14,10 +14,14 @@ footer{flex-wrap:wrap;margin-top:10px}
 .skills{text-align:left;padding:10px;background:#100d2044}.skills b{display:block;color:var(--g)}
 @media(max-width:620px){.stage{padding-bottom:6px}.tools{gap:4px;flex-wrap:wrap;justify-content:center}#skipDefault{font-size:12px}#start{min-width:120px}.state{font-size:13px}#wheel{font-size:10px}}
 #skipDefault[aria-pressed="true"]{color:var(--g);border-color:var(--g)}
+#auto[aria-pressed=true]{background:var(--g);color:#24182c;border-color:#ffeabe;font-weight:bold}
+.card .level{display:flex;justify-content:space-between;flex-wrap:wrap;margin-top:3px;padding:6px 2px;font-size:11px}
+.level span{color:var(--g)}
+@media(max-width:620px){.tools{width:100%;display:grid;grid-template-columns:auto 1fr 1fr}.tools button{font-size:12px;padding:9px 2px}#start{grid-column:1/-1}}
 </style>
 <main><header><h1>☾ 永夜契約 <small>九宮格自走棋</small></h1><span class="money push" id="fund"></span><button id="chest"></button><button id="sound"></button><button id="help">說明</button></header>
 <section class="arena"><svg id="sky" viewBox="0 0 1200 500" preserveAspectRatio="none"></svg><div class="stage"><small id="stage"></small><h2 id="title"></h2><div id="wheel"></div></div><div class="boards"><div class="team"><div class="side" id="count"></div><div class="grid" id="left"></div></div><div class="team"><div class="side red">敵方陣容</div><div class="grid" id="right"></div></div></div><div id="cast"></div>
-<div class="foot"><b>羈絆</b><div id="bonus"></div><div class="tools"><button id="speed"></button><button id="skip">略過</button><button id="skipDefault"></button><button id="start" class="gold">開始戰鬥</button></div></div></section>
+<div class="foot"><b>羈絆</b><div id="bonus"></div><div class="tools"><button id="speed"></button><button id="skip">略過</button><button id="skipDefault"></button><button id="auto" aria-pressed="false">自動戰鬥：關</button><button id="start" class="gold">開始戰鬥</button></div></div></section>
 <footer><h3>契約英靈</h3><small id="owned"></small><div id="tabs"></div><span class="push hint">點擊肖像上陣或撤下　✦　拖曳或依序點選兩格換位</span></footer><div id="cards"></div>
 <div class="row bottom"><h3>戰報</h3><div id="log" aria-live="polite"></div><button id="reset">重置存檔</button></div></main>
 <canvas></canvas><dialog></dialog>
@@ -34,31 +38,31 @@ for(let i=0;i<85;i++){let x=Math.random()*1200,y=260+j*62+Math.random()*60-Math.
 $('#sky').innerHTML=sky
 const roles=['坦克','爆發','輸出','控場','治療'], factions=['聖光','暗影','秘法','血裔'],colors=['#ffd680','#f78cba','#acacff','#ff705e'],sig=['✦','☾','◇','❖'],icons=['🛡︎','⚔︎','➶','❄︎','✚']
 const H=[
-['雷昂',0,0,'曙光壁壘','嘲諷兩次行動，獲得生命五成護盾','#e9b552'],
-['薇菈',1,1,'血月處刑','突襲後排，造成四倍傷害','#e74575'],
-['伊芙',2,2,'星隕箭雨','對全體造成一點六倍傷害','#8b71ff'],
-['凜霜',3,2,'極寒封印','冰凍兩名敵人一次行動並造成傷害','#54cdeb'],
-['露西亞',4,0,'聖詠','全隊恢復三倍攻擊力的生命','#ffab83'],
-['莫德',0,1,'黑鐵牢獄','嘲諷並獲得護盾，震擊全體','#ad4157'],
-['希爾',2,0,'裁決之槍','三倍傷害並暈眩一名敵人','#e7e5aa'],
-['夜鴉',3,1,'夢魘降臨','攻擊全體並削減四十怒氣','#af53bf'],
-['梅琳',1,2,'虛空裂隙','重創後排並波及全體','#3d9cde'],
-['緋夜公爵',0,3,'赤潮王座','全體 1.4 倍傷害，額外吸血 40%，嘲諷兩回合','#a01d39'],
-['血棘',1,3,'荊棘葬禮','後排單體 3.5 倍傷害，流血時提高至 5 倍','#fa542d'],
-['猩紅祭司',4,3,'紅蓮祭典','全體 1.2 倍傷害，全隊回復攻擊力兩倍生命','#dc597c']]
+['雷昂',0,0,'曙光壁壘',k=>`嘲諷兩次行動，獲得最大生命 ${fmt(50*k)}% 護盾`,'#e9b552'],
+['薇菈',1,1,'血月處刑',k=>`突襲後排，造成 ${fmt(4*k)} 倍傷害`,'#e74575'],
+['伊芙',2,2,'星隕箭雨',k=>`全體 ${fmt(1.6*k)} 倍傷害`,'#8b71ff'],
+['凜霜',3,2,'極寒封印',k=>`兩名敵人各受 ${fmt(1.5*k)} 倍傷害並冰凍一次行動`,'#54cdeb'],
+['露西亞',4,0,'聖詠',k=>`全隊回復攻擊力 ${fmt(3*k)} 倍生命`,'#ffab83'],
+['莫德',0,1,'黑鐵牢獄',k=>`嘲諷兩次行動，獲得最大生命 ${fmt(50*k)}% 護盾，全體 ${fmt(1*k)} 倍傷害`,'#ad4157'],
+['希爾',2,0,'裁決之槍',k=>`單體 ${fmt(3*k)} 倍傷害並暈眩一次行動`,'#e7e5aa'],
+['夜鴉',3,1,'夢魘降臨',k=>`全體 ${fmt(1.2*k)} 倍傷害並削減 40 怒氣`,'#af53bf'],
+['梅琳',1,2,'虛空裂隙',k=>`後排單體 ${fmt(2*k)} 倍傷害，另對全體造成 ${fmt(1*k)} 倍傷害`,'#3d9cde'],
+['緋夜公爵',0,3,'赤潮王座',k=>`全體 ${fmt(1.4*k)} 倍傷害，額外吸血 40%，嘲諷兩回合`,'#a01d39'],
+['血棘',1,3,'荊棘葬禮',k=>`後排單體 ${fmt(3.5*k)} 倍傷害，流血時提高至 ${fmt(5*k)} 倍`,'#fa542d'],
+['猩紅祭司',4,3,'紅蓮祭典',k=>`全體 ${fmt(1.2*k)} 倍傷害，全隊回復攻擊力 ${fmt(2*k)} 倍生命`,'#dc597c']]
 const skills=[
-['不屈','首次受擊後生命低於一半，獲得 25% 生命護盾','守望',2,'嘲諷一回合，獲得 18% 生命護盾'],
-['獵心','每次暴擊增加 15 怒氣','月刺',2,'突襲後排造成 1.6 倍傷害並破甲'],
-['星流','行動後額外獲得 10 怒氣','流星雙箭',2,'攻擊兩人，各造成 1.25 倍傷害'],
-['冰脈','開戰獲得 25 怒氣','霜鎖',3,'單體 1.3 倍傷害並冰凍一次行動'],
-['晨禱','技能治療時淨化目標所有負面狀態','恩典',2,'為生命比例最低者回復攻擊力 2.5 倍生命'],
-['鐵棘','受擊獲得 8 怒氣','碎魂',2,'單體 1.5 倍傷害並破甲'],
-['光印','普攻為自己增加攻擊力五成的護盾','聖裁',3,'單體兩倍傷害，淨化自己'],
-['凶兆','攻擊生命低於 25% 的敵人時傷害提高 50%','噤聲',2,'單體 1.5 倍傷害並沉默一次行動'],
-['魔湧','施放主動技時獲得 20 怒氣','星爆',3,'全體造成 1.1 倍傷害'],
-['血宴','傷害吸血 15%','血誓',2,'嘲諷一回合，對兩人造成等倍傷害並附加流血'],
-['撕裂','普攻附加流血','血棘穿刺',2,'後排單體 1.8 倍傷害並附加流血'],
-['血怒','每失去 1% 生命，攻擊提高 0.5%','血契',2,'單體 1.2 倍傷害並流血，為生命比例最低者回復攻擊力兩倍生命']]
+['不屈',k=>`首次受擊後生命低於一半，獲得 ${fmt(25*k)}% 生命護盾`,'守望',2,k=>`嘲諷一回合，獲得 ${fmt(18*k)}% 生命護盾`],
+['獵心',k=>`每次暴擊增加 ${Math.round(15*k)} 怒氣`,'月刺',2,k=>`突襲後排造成 ${fmt(1.6*k)} 倍傷害並破甲`],
+['星流',k=>`行動後額外獲得 ${Math.round(10*k)} 怒氣`,'流星雙箭',2,k=>`攻擊兩人，各造成 ${fmt(1.25*k)} 倍傷害`],
+['冰脈',k=>`開戰獲得 ${Math.round(25*k)} 怒氣`,'霜鎖',3,k=>`單體 ${fmt(1.3*k)} 倍傷害並冰凍一次行動`],
+['晨禱',k=>k===1?"技能治療時淨化目標所有負面狀態":`技能治療時淨化目標所有負面狀態，目標另獲施術者攻擊力 ${fmt(100*(k-1))}% 護盾`,'恩典',2,k=>`為生命比例最低者回復攻擊力 ${fmt(2.5*k)} 倍生命`],
+['鐵棘',k=>`受擊獲得 ${Math.round(8*k)} 怒氣`,'碎魂',2,k=>`單體 ${fmt(1.5*k)} 倍傷害並破甲`],
+['光印',k=>`普攻為自己增加攻擊力 ${fmt(50*k)}%的護盾`,'聖裁',3,k=>`單體 ${fmt(2*k)} 倍傷害，淨化自己`],
+['凶兆',k=>`攻擊生命低於 25% 的敵人時傷害提高 ${fmt(50*k)}%`,'噤聲',2,k=>`單體 ${fmt(1.5*k)} 倍傷害並沉默一次行動`],
+['魔湧',k=>`施放主動技時獲得 ${Math.round(20*k)} 怒氣`,'星爆',3,k=>`全體造成 ${fmt(1.1*k)} 倍傷害`],
+['血宴',k=>`傷害吸血 ${fmt(15*k)}%`,'血誓',2,k=>`嘲諷一回合，對兩人造成 ${fmt(1*k)} 倍傷害並附加流血`],
+['撕裂',k=>`普攻附加流血，每次造成最大生命 ${fmt(5*k)}% 傷害`,'血棘穿刺',2,k=>`後排單體 ${fmt(1.8*k)} 倍傷害並附加流血`],
+['血怒',k=>`每失去 1% 生命，攻擊提高 ${fmt(0.5*k)}%`,'血契',2,k=>`單體 ${fmt(1.2*k)} 倍傷害並流血，為生命比例最低者回復攻擊力 ${fmt(2*k)} 倍生命`]]
 
 function portrait(i){
 let c=H[i][5],f=colors[H[i][2]],crown=['M28 36L19 9 40 23 50 2 60 23 81 9 72 36','M31 40Q4 28 15 2Q18 22 41 19L50 32 59 19Q82 22 85 2Q96 28 69 40','M22 43L36 14 50 4 64 14 78 43 50 26','M25 39L18 10 36 25 35 5 46 21 50 0 54 21 65 5 64 25 82 10 75 39','M19 32L6 7 37 22 50 12 63 22 94 7 81 32 50 23','M34 37Q-2 29 11 1L32 19 50 17 68 19 89 1Q102 29 66 37','M21 40L3 14 28 24 13 0 50 24 87 0 72 24 97 14 79 40','M16 36L37 8 72 1 60 15 87 32 52 24','M10 36L31 24 50 0 69 24 90 36 48 27','M20 40L10 0 38 24 50 6 62 24 90 0 80 40 50 20','M14 35L2 16 32 23 26 4 46 20 57 0 63 22 95 8 74 38','M21 39Q50 -29 79 39L50 18'][i]
@@ -84,7 +88,7 @@ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()
 let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type=k>0&&k<4?'sawtooth':'sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(k<4?f*.32:f*1.05,t+.13);g.gain.setValueAtTime(.045,t);g.gain.exponentialRampToValueAtTime(.0001,t+(k<4?.16:.5));o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.51)})}catch{}}
 document.addEventListener('click',()=>fx(0),true)
 function pop(html){dialog.innerHTML=html+'<p></p><button onclick="dialog.close()">關閉</button>';dialog.showModal()}
-function log(t){let e=$('#log');e.innerHTML+='<div>'+t+'</div>';e.scrollTop=e.scrollHeight}
+function log(t){let e=$('#log');e.insertAdjacentHTML('beforeend','<div>'+t+'</div>');e.scrollTop=e.scrollHeight}
 const stages=['暮色森林','荒蕪墓園','血棘長廊','霜語祭壇','黑鐵王座','沉沒聖堂','幻月之塔','亡魂要塞','星蝕深淵','永夜之巔'],waves=[[5,7,2],[9,1,3,6],[5,10,7,11],[0,3,8,2,4],[9,1,7,3],[0,5,2,6,4],[5,3,7,8,4],[9,5,10,8,11],[5,7,3,4,1],[8,0,10,7,4]]
 const allies=()=>D.p.filter(i=>i>=0),boss=()=>D.n===5||D.n===10
 function stats(i,l,s,b=false){let r=H[i][1],m=(1+.17*(l-1))*(1+.32*(s-1))*(i>=5?1.09:1)
@@ -107,12 +111,17 @@ let current=bonds()[f],names=['2 人','3 人','共鳴（3 人同陣營＋全隊�
 pop('<h2>'+label(f)+'羈絆</h2>實際上陣 '+counts()[f]+' 人，效果全隊累加'+tiers[f].map((x,i)=>'<p>'+(current===i+2?'★ 目前階級　':current>i+2?'✓ ':'')+names[i]+' · '+x+'</p>').join('')+pact)}
 const states={shield:'🛡',freeze:'❄',stun:'💫',bleed:'🩸',broken:'💔',taunt:'😡',mute:'🤐'}
 function clean(x){x.freeze=x.stun=x.bleed=x.broken=x.mute=0}
+// 星等決定技能等級，前十次升星線性成長，之後逐漸趨近兩倍。
+function skillScale(lv){
+let n=lv-1
+return n<=10?1+.08*n:2-1/(n-5)}
 function setup(){
 units=[]
 let w=waves[(D.n-1)%10],a=roles.map((_,r)=>allies().filter(i=>H[i][1]===r).length>=2)
 function add(i,p,e,b){
 let st=e?stats(i,D.n,1,b):stats(i,D.l[i],D.stars[i]),z=e?[]:a,q=e?[0,0,0,0]:bonds()
-units.push({...st,i,p,e,b,z,q,cd:skills[i][3],crit:10+(q[1]>=2?12:0),r:H[i][1],hp:st.max,shield:q[0]>=2?Math.round(st.max*.15*(q[0]>=3?1.25:1)):0,rage:(z[3]?35:0)+(i===3?25:0),time:100/st.spd,stun:0,taunt:0,name:(b?'魔王・':'')+H[i][0]})}
+let scale=skillScale(e?1:D.stars[i])
+units.push({...st,scale,i,p,e,b,z,q,cd:skills[i][3],crit:10+(q[1]>=2?12:0),r:H[i][1],hp:st.max,shield:q[0]>=2?Math.round(st.max*.15*(q[0]>=3?1.25:1)):0,rage:(z[3]?35:0)+(i===3?Math.round(25*scale):0),time:100/st.spd,stun:0,taunt:0,name:(b?'魔王・':'')+H[i][0]})}
 D.p.forEach((i,p)=>{if(i>=0)add(i,p,false,false)})
 w.forEach((i,j)=>add(i,[[3,2,8,4,5],[5,0,6,4,8]][+(D.n===10)][j],true,boss()&&!j))
 if(battle){
@@ -125,10 +134,15 @@ for(let e of [false,true])$(e?'#right':'#left').innerHTML=range(9).map(p=>{
 let u=units.find(x=>x.p===p&&x.e===e),h=u&&H[u.i],f=h&&h[2]
 return `<button class="tile ${e?'enemy':sel===p?'selected':''} ${u?'full':''} ${u&&!u.hp?'dead':''}" data-p="${p}" draggable="${!!u&&!e&&!battle}" title="${u?u.name+' '+roles[u.r]+' '+u.hp+'/'+u.max+' 護盾 '+u.shield+' 怒氣 '+u.rage:'空位'}">${u?portrait(u.i)+'<span class="badge" style="--c:'+colors[f]+'">'+(u.b?'👑':'')+sig[f]+'</span><span class="role">'+roles[u.r]+'</span><span class="name">'+h[0]+'</span>'+(!battle&&!e?'<span class="info" title="技能詳情">ⓘ</span>':'')+'<span class="state">'+Object.keys(states).filter(k=>u[k]).map(k=>states[k]).join('')+'</span><span class="bars"><i style="width:'+100*u.hp/u.max+'%"></i><i style="width:'+u.rage+'%"></i></span>':'＋'}</button>`}).join('')
 }
+function idleRates(n){
+let milestones=Math.floor(n/5)
+let gold=10+3*(n-1)+5*milestones,shards=12+2*(n-1)+4*milestones
+return {gold,shards,label:`第 ${n} 關產出：◉ +${gold}/分　♦ +${shards}/時`}}
 function chest(){
-let t=Math.min(28800,Math.max(0,Math.floor((Date.now()-D.t)/1000))),g=Math.floor(t/6),s=Math.floor(t/300)
-$('#chest').textContent='▣ 掛機寶箱　'+[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(x=>String(x).padStart(2,'0')).join(':')
-$('#chest').title='領取 '+g+' 金幣、'+s+' 契約碎片（上限八小時）'
+let {gold,shards,label}=idleRates(D.n)
+let t=Math.min(28800,Math.max(0,Math.floor((Date.now()-D.t)/1000))),g=Math.floor(t*gold/60),s=Math.floor(t*shards/3600)
+$('#chest').innerHTML='▣ 掛機寶箱　'+[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(x=>String(x).padStart(2,'0')).join(':')+'<br><small>'+label+'</small>'
+$('#chest').title=label+'　'+'領取 '+g+' 金幣、'+s+' 契約碎片（上限八小時）'
 return {g,s,t}}
 $('#skipDefault').onclick=()=>{if(!battle){D.skipDefault=!D.skipDefault;hud()}}
 function hud(){
@@ -139,12 +153,22 @@ $('#fund').innerHTML='◉ '+D.g+' 金幣　<span class="purple">♦ '+D.s+' 碎�
 $('#sound').textContent=D.mute?'音效關':'音效開'
 $('#speed').textContent=D.v+'×'
 chest();save()}
-$('#chest').onclick=()=>{let {g,s,t}=chest();if(!g)return log('寶箱每六秒累積一枚金幣，每五分鐘一枚碎片。')
-D.g+=g;D.s+=s;D.t=Date.now();hud();fx(8);log('開啟寶箱，獲得 '+g+' 金幣、'+s+' 契約碎片。')}
+$('#chest').onclick=()=>{let {g,s,t}=chest();if(!g)return log('寶箱尚未累積足夠獎勵。'+idleRates(D.n).label)
+D.g+=g;D.s+=s;D.t=Date.now();hud();renderCards();fx(8);log('開啟寶箱，獲得 '+g+' 金幣、'+s+' 契約碎片。')}
 setInterval(chest,1000)
 $('#sound').onclick=()=>{D.mute=!D.mute;hud();fx(0)}
 $('#speed').onclick=()=>{D.v=3-D.v;hud()}
+let auto=false,autoTimer
+function setAuto(on){
+clearTimeout(autoTimer)
+auto=on&&allies().length>0
+$('#auto').ariaPressed=String(auto)
+$('#auto').textContent=auto?'自動戰鬥：開':'自動戰鬥：關'
+if(auto&&!battle)begin()
+}
+$('#auto').onclick=()=>setAuto(!auto)
 function render(){
+if(auto&&!allies().length)setAuto(false)
 sel=-1;setup();boards();hud()
 $('#stage').textContent=(boss()?'♛ 首領戰　':'✦ ')+(D.n>10?'無盡 '+(D.n-10):'第 '+D.n+' 關')+' ✦'
 $('#title').textContent=stages[(D.n-1)%10]
@@ -160,11 +184,11 @@ document.querySelectorAll('#tabs button').forEach((el,i)=>el.classList.toggle('s
 $('#cards').innerHTML=H.map(([name,r,f],i)=>{
 if(filter>=0&&filter!==f)return ""
 let on=allies().includes(i),l=D.l[i]
-return `<div data-id="${i}" class="card ${on?'on':l?'':'lock'}" style="--c:${colors[f]}"><button onclick="deploy(${i})" draggable="${!!l}"><span class="badge">${on?'✓ 上陣':l?'候補':'未招募'}</span>${portrait(i)}<b>${name}</b><em>${sig[f]} ${factions[f]} · ${roles[r]}</em><small>${l?'等級 '+l+'　★'+D.stars[i]:'♦ 30 碎片'}</small></button><button onclick="detail(${i})">${l?'養成':'招募'}</button><button class="info" aria-label="${name}技能" onclick="detail(${i})">ⓘ</button></div>`}).join('')
+return `<div data-id="${i}" class="card ${on?'on':l?'':'lock'}" style="--c:${colors[f]}"><button onclick="deploy(${i})" draggable="${!!l}"><span class="badge">${on?'✓ 上陣':l?'候補':'未招募'}</span>${portrait(i)}<b>${name}</b><em>${sig[f]} ${factions[f]} · ${roles[r]}</em><small>${l?'等級 '+l+'　★'+D.stars[i]:'♦ 30 碎片'}</small></button><button onclick="detail(${i})">${l?'養成':'招募'}</button>${l?levelButtons(i):''}<button class="info" aria-label="${name}技能" onclick="detail(${i})">ⓘ</button></div>`}).join('')
 }
-function guide(){pop('<h2>永夜契約</h2><p>預設略過戰鬥，完整過程可查看戰報。點「略過戰鬥：開」即可切換為觀看模式。</p><p>點選肖像上陣或撤下，最多五人。拖曳肖像至指定位置，或依序點兩格換位。我方右列為前排。爆發優先攻擊後排，滿怒下次行動施放絕技。點敵人或 ⓘ 查看技能。🛡吸收傷害，❄冰凍與💫暈眩跳過行動，🤐沉默只能普攻，😡嘲諷強制優先選取。🩸流血於兩次行動前各扣最大生命 5%，💔破甲至兩次行動結束前承傷增加 25%。</p>點羈絆查看全隊加成。'+pact+'<p>同職業兩人使全隊獲得加成</p><p>'+effects.map((x,i)=>roles[i]+'　'+x).join('<br>')+'</p>寶箱每六秒一金幣，每五分鐘一碎片，上限八小時。領取會重新計時。通過十關解鎖無盡模式。')}
+function guide(){pop('<h2>永夜契約</h2><p>預設略過戰鬥，完整過程可查看戰報。點「略過戰鬥：開」即可切換為觀看模式。</p><p>點選肖像上陣或撤下，最多五人。拖曳肖像至指定位置，或依序點兩格換位。我方右列為前排。爆發優先攻擊後排，滿怒下次行動施放絕技。點敵人或 ⓘ 查看技能。🛡吸收傷害，❄冰凍與💫暈眩跳過行動，🤐沉默只能普攻，😡嘲諷強制優先選取。🩸流血於兩次行動前各扣最大生命 5%（血棘普攻可提高此比例），💔破甲至兩次行動結束前承傷增加 25%。</p>點羈絆查看全隊加成。'+pact+'<p>同職業兩人使全隊獲得加成</p><p>'+effects.map((x,i)=>roles[i]+'　'+x).join('<br>')+'</p>升星同步提升三種技能等級。寶箱依目前關卡計算，每五關額外提升產量，上限八小時。領取會重新計時。通過十關解鎖無盡模式。')}
 $('#help').onclick=guide
-$('#reset').onclick=()=>{if(!battle&&confirm('確定清除所有進度並重新開始？')){D=fresh();render();$('#log').innerHTML=''}}
+$('#reset').onclick=()=>{if(!battle&&confirm('確定清除所有進度並重新開始？')){setAuto(false);D=fresh();render();$('#log').innerHTML=''}}
 function deploy(i,p){
 if(battle)return
 if(!D.l[i])return detail(i)
@@ -185,17 +209,32 @@ e.dataTransfer.setData('text/plain',drag)}
 document.ondragend=()=>drag=-1
 $('#left').ondragover=e=>e.preventDefault()
 $('#left').ondrop=e=>{e.preventDefault();if(drag>=0&&!isNaN(pos(e)))deploy(drag,pos(e))}
+const fmt=n=>+n.toFixed(3)
 function detail(i,u){
 if(battle)return
 let [name,r,f,skill,desc]=H[i],l=D.l[i],s=D.stars[i],a=u||units.find(x=>!x.e&&x.i===i)||stats(i,l||1,s)
-let [pass,pd,active,cd,ad]=skills[i]
-pop(portrait(i)+`<h2>${u?u.name:name}</h2>${label(f)} · ${roles[r]}　等級 ${u?D.n:l||1} ★${u?1:s}<br>克制 ${label(next(f))}　受制於 ${label(next(next(next(f))))}
+let [pass,pd,active,cd,ad]=skills[i],lv=u?1:s,k=skillScale(lv)
+pop(portrait(i)+`<h2>${u?u.name:name}</h2>${label(f)} · ${roles[r]}　等級 ${u?D.n:l||1} ★${lv}　技能 Lv.${lv}<br>克制 ${label(next(f))}　受制於 ${label(next(next(next(f))))}
 <p>生命 ${a.max}　攻擊 ${a.atk}　防禦 ${a.def}%　速度 ${a.spd}　暴擊 ${a.crit}%</p>
-<div class="skills"><b>被動技 · ${pass}</b>${pd}<b>主動技 · ${active}（冷卻 ${cd} 回合）</b>${ad}<b>必殺技 · ${skill}</b>${desc}</div>`+(u?'':(l?`<button onclick="buy(${i},0)" ${D.g<l*60?'disabled':''}>升級 ◉ ${l*60}</button><button onclick="buy(${i},1)" ${D.s<s*20?'disabled':''}>升星 ♦ ${s*20}</button>`:`<button onclick="buy(${i},2)" ${D.s<30?'disabled':''}>招募 ♦ 30</button>`)+`<p>持有 ◉ ${D.g}　♦ ${D.s}</p>`))}
+<div class="skills"><b>被動技 Lv.${lv} · ${pass}</b>${pd(k)}<b>主動技 Lv.${lv} · ${active}（冷卻 ${cd} 回合）</b>${ad(k)}<b>必殺技 Lv.${lv} · ${skill}</b>${desc(k)}</div>`+(u?'':`<p>升至 ${s+1}★：技能升至 Lv.${s+1}，${skill}：${desc(skillScale(s+1))}</p>`+(l?`${levelButtons(i,true)}<button onclick="buy(${i},1)" ${D.s<s*20?'disabled':''}>升星 ♦ ${s*20}</button>`:`<button onclick="buy(${i},2)" ${D.s<30?'disabled':''}>招募 ♦ 30</button>`)+`<p>持有 ◉ ${D.g}　♦ ${D.s}</p>`))}
+function levelCost(l,n){return 30*n*(2*l+n-1)}
+function levelButtons(i,inspect=false){
+return [1,10].map(n=>{
+let cost=levelCost(D.l[i],n)
+return `<button class="level" onclick="levelUp(${i},${n},${inspect})" ${D.g<cost?'disabled':''}>${n===1?'升級':'升10級'} <span>◉${cost}</span></button>`
+}).join('')
+}
+function levelUp(i,n,inspect){
+let cost=levelCost(D.l[i],n)
+if(battle||!D.l[i]||D.g<cost)return
+D.g-=cost;D.l[i]+=n
+fx(8);render()
+if(inspect)detail(i)
+}
 function buy(i,k){if(battle)return
-let cost=[D.l[i]*60,D.stars[i]*20,30][k],key=k?'s':'g'
+let cost=k===1?D.stars[i]*20:30,key='s'
 if(D[key]<cost)return
-D[key]-=cost;if(k===1)D.stars[i]++;else D.l[i]++
+D[key]-=cost;if(k===1){let lv=++D.stars[i];log(`${H[i][0]} 升至 ${lv}★！技能提升至 Lv.${lv}`)}else D.l[i]++
 fx(8);render();detail(i)}
 const canvas=$('canvas'),ctx=canvas.getContext('2d')
 let fastLog=[],sparks=[],fast=false,castTimer
@@ -243,39 +282,40 @@ a.time+=100/a.spd
 if(a.taunt)a.taunt--
 let [light,dark,arc,blood]=a.q,i=a.i,[,,skill,cd]=skills[i]
 let txt=(a.e?'敵方 ':'我方 ')+a.name,critical=false,ult=false,active=false
+let scale=a.scale
 let boost=light>=3?1.25:1
-let atk=a.atk*(a.z[2]?1.2:1)*(blood>=4&&a.hp<a.max/2?1.35:1)*(i===11?1.5-.5*a.hp/a.max:1)
+let atk=a.atk*(a.z[2]?1.2:1)*(blood>=4&&a.hp<a.max/2?1.35:1)*(i===11?1+.5*scale*(1-a.hp/a.max):1)
 function gain(x,n){x.rage=Math.min(100,x.rage+Math.round(n*(x.q[2]>=2?1.2:1)))}
 function heal(b,n,purify=false){
-if(purify)clean(b)
+if(purify){clean(b);b.shield+=Math.round(atk*(scale-1)*boost)}
 n=Math.min(b.max-b.hp,Math.round(n*boost));b.hp+=n
 if(n)effect(a,b,'+'+n,'#7affbf',ult)}
 function hit(b,m){
 if(!b.hp)return
 let crit=Math.random()*100<a.crit,counter=next(H[i][2])===H[b.i][2]
 let back=b.p%3===(b.e?2:0)
-let v=Math.round(atk*m*(counter?1.2:1)*(crit?1.7+(a.z[1]?.5:0)+(dark>=3?.3:0):1)
- *(back&&dark>=3?1.15:1)*(arc>=3&&(ult||active)?1.2:1)*(i===7&&b.hp<b.max/4?1.5:1)
+let v=Math.round(atk*m*(active||ult?scale:1)*(counter?1.2:1)*(crit?1.7+(a.z[1]?.5:0)+(dark>=3?.3:0):1)
+ *(back&&dark>=3?1.15:1)*(arc>=3&&(ult||active)?1.2:1)*(i===7&&b.hp<b.max/4?1+.5*scale:1)
  *(b.z[0]?.82:1)*(1-b.def/100)*(b.broken?1.25:1)*(b.q[0]>=4?.88:1))
 let block=Math.min(b.shield,v)
 b.shield-=block;v=Math.min(b.hp,v-block);b.hp-=v
 if(v&&dark>=4&&!b.b&&b.hp&&b.hp<=b.max*.12){b.hp=0;txt+=' 斬殺'}
 if(b.hp){
-if(b.i===0&&!b.saved&&b.hp<b.max/2){b.saved=true;b.shield+=Math.round(b.max*.25*(b.q[0]>=3?1.25:1));txt+='【不屈】'}
-if(b.i===5)gain(b,8)}
-if(crit&&i===1)gain(a,15)
+if(b.i===0&&!b.saved&&b.hp<b.max/2){b.saved=true;b.shield+=Math.round(b.max*.25*b.scale*(b.q[0]>=3?1.25:1));txt+='【不屈】'}
+if(b.i===5)gain(b,Math.round(8*b.scale))}
+if(crit&&i===1)gain(a,Math.round(15*scale))
 critical=critical||crit
 let value=(crit?'暴擊 ':'')+'−'+v+(counter?' 克制!':'')
 txt+='　'+b.name+' '+value+(b.hp?'':' 倒下')
 effect(a,b,value,counter?'#56ffeb':crit?'#ffcc57':a.e?'#ff859c':'#e1c2ff',crit||ult)
-heal(a,v*((blood>=2?.1:0)+(i===9?ult?.55:.15:0)))}
+heal(a,v*((blood>=2?.1:0)+(i===9?.15*scale+(ult?.4:0):0)))}
 let col=x=>(x.e?1:-1)*(x.p%3)*(a.r===1?-1:1)
 foes.sort((x,y)=>y.taunt-x.taunt||col(x)-col(y)||x.hp-y.hp)
 let b=foes[0]
 a.cutting=false
 if(a.bleed){
 a.bleed--
-let n=Math.ceil(a.max*.05),block=Math.min(n,a.shield)
+let n=Math.ceil(a.max*(a.bleedRate||.05)),block=Math.min(n,a.shield)
 a.shield-=block;a.hp=Math.max(0,a.hp-n+block);txt+=' 流血 −'+(n-block)
 effect(a,a,'流血 −'+(n-block),'#ff705e',false)}
 if(!a.hp)txt+=' 倒下'
@@ -290,40 +330,40 @@ a.cutting=ult
 if(ult){
 a.rage=0;txt+=' 施放【'+H[i][3]+'】'
 switch(i){
-case 0:case 5:a.taunt=2;a.shield+=Math.round(a.max*.5*boost);if(i===5)foes.forEach(x=>hit(x,1));break
+case 0:case 5:a.taunt=2;a.shield+=Math.round(a.max*.5*scale*boost);if(i===5)foes.forEach(x=>hit(x,1));break
 case 1:hit(b,4);break
 case 2:foes.forEach(x=>hit(x,1.6));break
 case 3:foes.slice(0,2).forEach(x=>{hit(x,1.5);x.freeze=1});break
-case 4:friends.forEach(x=>heal(x,atk*3,true));break
+case 4:friends.forEach(x=>heal(x,atk*scale*3,true));break
 case 6:hit(b,3);b.stun=1;break
 case 7:foes.forEach(x=>{hit(x,1.2);x.rage=Math.max(0,x.rage-40)});break
 case 8:hit(b,2);foes.forEach(x=>hit(x,1));break
 case 9:a.taunt=2;foes.forEach(x=>hit(x,1.4));break
 case 10:hit(b,b.bleed?5:3.5);break
-case 11:foes.forEach(x=>hit(x,1.2));friends.forEach(x=>heal(x,atk*2));break}
+case 11:foes.forEach(x=>hit(x,1.2));friends.forEach(x=>heal(x,atk*scale*2));break}
 }else{
 gain(a,34)
 if(active){
 let weak=friends.reduce((x,y)=>x.hp/x.max<y.hp/y.max?x:y)
 a.cd=cd;txt+='【'+skill+'】'
 switch(i){
-case 0:a.taunt=1;a.shield+=Math.round(a.max*.18*boost);break
+case 0:a.taunt=1;a.shield+=Math.round(a.max*.18*scale*boost);break
 case 1:case 5:hit(b,i===1?1.6:1.5);b.broken=2;break
 case 2:foes.slice(0,2).forEach(x=>hit(x,1.25));break
 case 3:hit(b,1.3);b.freeze=1;break
-case 4:heal(weak,atk*2.5,true);break
+case 4:heal(weak,atk*scale*2.5,true);break
 case 6:hit(b,2);clean(a);break
 case 7:hit(b,1.5);b.mute=1;break
-case 8:gain(a,20);foes.forEach(x=>hit(x,1.1));break
-case 9:a.taunt=1;foes.slice(0,2).forEach(x=>{hit(x,1);x.bleed=2});break
-case 10:hit(b,1.8);b.bleed=2;break
-case 11:hit(b,1.2);b.bleed=2;heal(weak,atk*2);break}
+case 8:gain(a,Math.round(20*scale));foes.forEach(x=>hit(x,1.1));break
+case 9:a.taunt=1;foes.slice(0,2).forEach(x=>{hit(x,1);x.bleed=2;x.bleedRate=.05});break
+case 10:hit(b,1.8);b.bleed=2;b.bleedRate=.05;break
+case 11:hit(b,1.2);b.bleed=2;b.bleedRate=.05;heal(weak,atk*scale*2);break}
 }else{
 hit(b,1)
-if(blood>=3||i===10)b.bleed=2
-if(i===6)a.shield+=Math.round(atk*.5*boost)
+if(blood>=3||i===10){b.bleed=2;b.bleedRate=i===10?.05*scale:.05}
+if(i===6)a.shield+=Math.round(atk*.5*scale*boost)
 }}
-if(i===2)gain(a,10)
+if(i===2)gain(a,Math.round(10*scale))
 }
 if(a.broken)a.broken--
 if(fast)fastLog.push(txt)
@@ -355,9 +395,11 @@ return
 }
 if(!fast)timer=setTimeout(step,(ult?860:critical||active?580:405)/D.v+(ult?100+hitstop:0))}
 function begin(){
+clearTimeout(autoTimer)
 if(battle||!allies().length)return
 dialog.close();battle=true;fast=false;turn=0;sel=-1;setup()
-$('#log').innerHTML=''
+if(auto)document.querySelectorAll('#log > :not(.summary)').forEach(el=>el.remove())
+else $('#log').innerHTML=''
 if(D.skipDefault)return skipBattle()
 boards();$('#skipDefault').hidden=true;$('#skip').hidden=false;$('#start').disabled=true;$('#start').textContent='戰鬥中';$('#reset').disabled=true;$('#cards').style.pointerEvents='none';step()}
 function end(win){
@@ -368,7 +410,13 @@ let n=D.n,g=win?320+100*n:70,s=win?15+(boss()?20:0):2
 D.g+=g;D.s+=s;if(win)D.n++
 fx(win?6:7);render()
 let result=win?'戰鬥勝利':'戰鬥失敗'
-log(result+'　獲得 '+g+' 金幣、'+s+' 契約碎片')
+log('第 '+n+' 關　'+result+'　獲得 '+g+' 金幣、'+s+' 契約碎片')
+$('#log').lastElementChild.className='summary'
+if(auto&&win){
+autoTimer=setTimeout(begin,D.skipDefault?520:900)
+return
+}
+setAuto(false)
 pop('<h2>✦ '+result+' ✦</h2><p>'+stages[(n-1)%10]+'　共 '+turn+' 次行動</p>'+(turn>=180?'依剩餘生命比例總和判定<br>':'')+(win&&n===10?'已解鎖無盡模式！':win?'':'可先提升等級或調整前後排。')+'<p class="money">◉ 金幣 +'+g+'　♦ 契約碎片 +'+s+'</p><button class="gold" onclick="begin()">'+(win?'挑戰下一關':'再次挑戰')+'</button>')}
 $('#start').onclick=begin
 $('#skip').onclick=skipBattle
