@@ -24,7 +24,7 @@ footer{flex-wrap:wrap;margin-top:10px}
 @media(max-width:620px){.stage small{letter-spacing:1px}dialog h2{letter-spacing:1px;font-size:18px}}
 </style>
 <main><header><h1>☾ 永夜契約 <small>九宮格自走棋</small></h1><span class="money push" id="fund"></span><button id="chest"></button><button id="sound"></button><button id="help">說明</button></header>
-<section class="arena"><svg id="sky" viewBox="0 0 1200 500" preserveAspectRatio="none"></svg><div class="stage"><small id="stage"></small><b id="cleared" hidden>✦ 2000 關已破關</b><h2 id="title"></h2><div id="wheel"></div></div><div class="boards"><div class="team"><div class="side" id="count"></div><div class="grid" id="left"></div></div><div class="team"><div class="side red">敵方陣容</div><div class="grid" id="right"></div></div></div><div id="cast"></div>
+<section class="arena"><svg id="sky" viewBox="0 0 1200 500" preserveAspectRatio="none"></svg><div class="stage"><small id="stage"></small><b id="cleared" hidden>✦ 1000 關已破關</b><h2 id="title"></h2><div id="wheel"></div></div><div class="boards"><div class="team"><div class="side" id="count"></div><div class="grid" id="left"></div></div><div class="team"><div class="side red">敵方陣容</div><div class="grid" id="right"></div></div></div><div id="cast"></div>
 <div class="foot"><b>羈絆</b><div id="bonus"></div><div class="tools"><button id="speed"></button><button id="skip">略過</button><button id="skipDefault"></button><button id="auto" aria-pressed="false">自動戰鬥：關</button><button id="start" class="gold">開始戰鬥</button></div></div></section>
 <footer><h3>契約英靈</h3><small id="owned"></small><div id="tabs"></div><span class="push hint">點擊肖像上陣或撤下　✦　拖曳或依序點選兩格換位</span></footer><div id="cards"></div>
 <div class="row bottom"><h3>戰報</h3><div id="log" aria-live="polite"></div><button id="reset">重置存檔</button></div></main>
@@ -71,7 +71,7 @@ const skills=[
 function portrait(i){
 let c=H[i][5],f=colors[H[i][2]],crown=['M28 36L19 9 40 23 50 2 60 23 81 9 72 36','M31 40Q4 28 15 2Q18 22 41 19L50 32 59 19Q82 22 85 2Q96 28 69 40','M22 43L36 14 50 4 64 14 78 43 50 26','M25 39L18 10 36 25 35 5 46 21 50 0 54 21 65 5 64 25 82 10 75 39','M19 32L6 7 37 22 50 12 63 22 94 7 81 32 50 23','M34 37Q-2 29 11 1L32 19 50 17 68 19 89 1Q102 29 66 37','M21 40L3 14 28 24 13 0 50 24 87 0 72 24 97 14 79 40','M16 36L37 8 72 1 60 15 87 32 52 24','M10 36L31 24 50 0 69 24 90 36 48 27','M20 40L10 0 38 24 50 6 62 24 90 0 80 40 50 20','M14 35L2 16 32 23 26 4 46 20 57 0 63 22 95 8 74 38','M21 39Q50 -29 79 39L50 18'][i]
 return `<svg viewBox="0 0 100 90"><circle cx="50" cy="45" r="37" stroke="${c}" fill="none"/><path d="M8 83L24 50Q17 22 50 12Q83 22 76 50L92 83Z" fill="${c}" stroke="${f}"/><path fill="#141125" d="M17 78L32 35 50 21 68 35 83 78Z"/><path d="${crown}Z" stroke="${f}" fill="${c}"/><path d="M50 22L56 31 50 39 44 31Z" fill="white"/>${[1,-1].map(s=>`<g transform="translate(50 0) scale(${s} 1)"><path fill="#302640" d="M0 34L21 26 19 53 0 69 7 51Z"/><path fill="${f}" d="M3 48L17 41 12 49 5 51Z"/><path fill="white" d="M5 48L13 45 10 49Z"/><path fill="${c}" stroke="${f}" d="M0 73L27 50 46 66 35 68 43 81 6 86Z"/><path fill="#1b152c" d="M0 79L28 58 39 65 25 66 36 79 0 88Z"/></g>`).join('')}<circle cx="50" cy="76" r="11" fill="#171426" stroke="${f}"/><text x="50" y="82" font-size="16" text-anchor="middle" fill="${f}">${icons[H[i][1]]}</text></svg>`}
-const MAX_STAGE=2000
+const MAX_STAGE=1000
 const key='nightGrid1',fresh=()=>({n:1,cleared:false,g:500,s:30,l:[1,1,1,1,1,0,0,0,0,0,0,0],stars:Array(12).fill(1),p:[2,-1,-1,4,-1,0,-1,3,1],t:Date.now(),mute:false,skipDefault:true,v:1})
 let D=fresh(),battle=false,sel=-1,units=[],timer,turn,ac,drag=-1
 try{let raw=JSON.parse(localStorage.getItem(key))||{}
@@ -95,7 +95,7 @@ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()
 let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type=k>0&&k<4?'sawtooth':'sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(k<4?f*.32:f*1.05,t+.13);g.gain.setValueAtTime(.045,t);g.gain.exponentialRampToValueAtTime(.0001,t+(k<4?.16:.5));o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.51)})}catch{}}
 document.addEventListener('click',()=>fx(0),true)
 function pop(html){dialog.innerHTML=html+'<p></p><button onclick="dialog.close()">關閉</button>';dialog.showModal()}
-const logLimit=200
+const logLimit=50
 function log(...entries){
 let e=$('#log')
 entries=entries.slice(-logLimit)
@@ -155,9 +155,9 @@ let gold=10+3*(n-1)+5*milestones,shards=12+2*(n-1)+4*milestones
 return {gold,shards,label:`第 ${n} 關產出：◉ +${gold}/分　♦ +${shards}/時`}}
 function chest(){
 let {gold,shards,label}=idleRates(D.n)
-let t=Math.min(28800,Math.max(0,Math.floor((Date.now()-D.t)/1000))),g=Math.floor(t*gold/60),s=Math.floor(t*shards/3600)
+let t=Math.min(7200,Math.max(0,Math.floor((Date.now()-D.t)/1000))),g=Math.floor(t*gold/60),s=Math.floor(t*shards/3600)
 $('#chest').innerHTML='▣ 掛機寶箱　'+[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(x=>String(x).padStart(2,'0')).join(':')+'<br><small>'+label+'</small>'
-$('#chest').title=label+'　'+'領取 '+g+' 金幣、'+s+' 契約碎片（上限八小時）'
+$('#chest').title=label+'　'+'領取 '+g+' 金幣、'+s+' 契約碎片（上限 2 小時）'
 return {g,s,t}}
 $('#skipDefault').onclick=()=>{if(!battle){D.skipDefault=!D.skipDefault;hud()}}
 function hud(){
@@ -186,7 +186,7 @@ $('#auto').onclick=()=>setAuto(!auto)
 function render(){
 if(auto&&!allies().length)setAuto(false)
 sel=-1;setup();boards();hud()
-$('#stage').textContent=D.n===MAX_STAGE?'♛ 終章 · 第 2000 關':D.n>10?`無盡 ${D.n-10}（第 ${D.n} / ${MAX_STAGE} 關）`:(boss()?'♛ 首領戰　':'✦ ')+'第 '+D.n+' 關 ✦'
+$('#stage').textContent=D.n===MAX_STAGE?'♛ 終章 · 第 1000 關':D.n>10?`無盡 ${D.n-10}（第 ${D.n} / ${MAX_STAGE} 關）`:(boss()?'♛ 首領戰　':'✦ ')+'第 '+D.n+' 關 ✦'
 $('#cleared').hidden=!D.cleared
 $('#title').textContent=stages[(D.n-1)%10]
 $('#count').textContent='我方陣容　'+allies().length+' / 5'
@@ -203,7 +203,7 @@ if(filter>=0&&filter!==f)return ""
 let on=allies().includes(i),l=D.l[i]
 return `<div data-id="${i}" class="card ${on?'on':l?'':'lock'}" style="--c:${colors[f]}"><button onclick="deploy(${i})" draggable="${!!l}"><span class="badge">${on?'✓ 上陣':l?'候補':'未招募'}</span>${portrait(i)}<b>${name}</b><em>${sig[f]} ${factions[f]} · ${roles[r]}</em><small>${l?'等級 '+l+'　★'+D.stars[i]:'♦ 30 碎片'}</small></button><button onclick="detail(${i})">${l?'養成':'招募'}</button>${l?levelButtons(i):''}<button class="info" aria-label="${name}技能" onclick="detail(${i})">ⓘ</button></div>`}).join('')
 }
-function guide(){pop('<h2>永夜契約</h2><p>預設略過戰鬥，戰報保留最近 200 筆紀錄。點「略過戰鬥：開」即可切換為觀看模式。</p><p>角色卡與 ⓘ 養成頁可點「升100級」，費用按各級金幣加總。</p><p>戰鬥上限為 500 回合（每次行動算一回合），達上限時比較雙方剩餘生命比例總和，平手算敗。第 100 回合起發動「永夜狂暴」，之後每 10 回合疊加一層。每層使全場傷害 +25%（含流血），治療與護盾獲得量 -15%（最低保留 10%）。</p><p>點選肖像上陣或撤下，最多五人。拖曳肖像至指定位置，或依序點兩格換位。我方右列為前排。爆發優先攻擊後排，滿怒下次行動施放絕技。點敵人或 ⓘ 查看技能。🛡吸收傷害，❄冰凍與💫暈眩跳過行動，🤐沉默只能普攻，😡嘲諷強制優先選取。🩸流血於兩次行動前各扣最大生命 5%（血棘普攻可提高此比例），💔破甲至兩次行動結束前承傷增加 25%。</p>點羈絆查看全隊加成。'+pact+'<p>同職業兩人使全隊獲得加成</p><p>'+effects.map((x,i)=>roles[i]+'　'+x).join('<br>')+'</p>升星同步提升三種技能等級。寶箱依目前關卡計算，每五關額外提升產量，上限八小時。領取會重新計時。第 11～1999 關為無盡模式，第 2000 關是終章首領戰。勝利後獲得破關徽章，可重戰終章。終章結算時自動戰鬥會關閉。')}
+function guide(){pop('<h2>永夜契約</h2><p>預設略過戰鬥，戰報保留最近 50 筆。點「略過戰鬥：開」即可切換為觀看模式。</p><p>角色卡與 ⓘ 養成頁可點「升100級」，費用按各級金幣加總。</p><p>戰鬥上限為 500 回合（每次行動算一回合），達上限時比較雙方剩餘生命比例總和，平手算敗。第 100 回合起發動「永夜狂暴」，之後每 10 回合疊加一層。每層使全場傷害 +25%（含流血），治療與護盾獲得量 -15%（最低保留 10%）。</p><p>點選肖像上陣或撤下，最多五人。拖曳肖像至指定位置，或依序點兩格換位。我方右列為前排。爆發優先攻擊後排，滿怒下次行動施放絕技。點敵人或 ⓘ 查看技能。🛡吸收傷害，❄冰凍與💫暈眩跳過行動，🤐沉默只能普攻，😡嘲諷強制優先選取。🩸流血於兩次行動前各扣最大生命 5%（血棘普攻可提高此比例），💔破甲至兩次行動結束前承傷增加 25%。</p>點羈絆查看全隊加成。'+pact+'<p>同職業兩人使全隊獲得加成</p><p>'+effects.map((x,i)=>roles[i]+'　'+x).join('<br>')+'</p>升星同步提升三種技能等級。寶箱依目前關卡計算，每五關額外提升產量，上限 2 小時。領取會重新計時。第 11～999 關為無盡模式，第 1000 關是終章首領戰。勝利後獲得破關徽章，可重戰終章。終章結算時自動戰鬥會關閉。')}
 $('#help').onclick=guide
 $('#reset').onclick=()=>{if(!battle&&confirm('確定清除所有進度並重新開始？')){setAuto(false);D=fresh();render();$('#log').innerHTML=''}}
 function deploy(i,p){
@@ -453,7 +453,7 @@ autoTimer=setTimeout(begin,D.skipDefault?520:900)
 return
 }
 setAuto(false)
-const heading=clearedFinale?'✦ 恭喜破關！全 2000 關制霸 ✦':'✦ '+result+' ✦'
+const heading=clearedFinale?'✦ 恭喜破關！全 1000 關制霸 ✦':'✦ '+result+' ✦'
 pop('<h2>'+heading+'</h2><p>'+stages[(n-1)%10]+'　共 '+turn+' 次行動</p>'+(turn>=500?'依剩餘生命比例總和判定<br>':'')+(win&&n===10?'已解鎖無盡模式！':win?'':'可先提升等級或調整前後排。')+'<p class="money">◉ 金幣 +'+g+'　♦ 契約碎片 +'+s+'</p><button class="gold" onclick="begin()">'+(clearedFinale?'重戰終章':win?'挑戰下一關':'再次挑戰')+'</button>')}
 $('#start').onclick=begin
 $('#skip').onclick=skipBattle
