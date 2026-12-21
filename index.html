@@ -29,11 +29,16 @@ dialog{max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
 dialog select,.gear button{background:#282136;color:#f1ddbd;border:1px solid #685577;border-radius:6px;padding:7px;margin:3px 2px;max-width:100%;font-size:12px}
 .pips{display:block;font:12px/14px system-ui;background:#100d1d88}
 header>*{max-width:100%;overflow-wrap:anywhere}
+.card{min-width:0}.card.drop{outline:2px solid var(--g)}
+.moves{display:flex;gap:3px;margin-top:4px}
+.card .moves button{flex:1;min-width:0;width:auto;background:#211c30;border:1px solid var(--line);padding:4px;color:var(--g);font-size:11px}
+.gear .locked{border-color:var(--g);color:var(--g)}
+footer .hint{display:block;min-width:0;white-space:normal}
 </style>
 <main><header><h1>☾ 永夜契約 <small>九宮格自走棋</small></h1><span class="money push" id="fund"></span><button id="chest"></button><button id="gear"></button><button id="sound"></button><button id="help">說明</button></header>
 <section class="arena"><svg id="sky" viewBox="0 0 1200 500" preserveAspectRatio="none"></svg><div class="stage"><small id="stage"></small><b id="cleared" hidden>✦ 1000 關已破關</b><h2 id="title"></h2><div id="wheel"></div></div><div class="boards"><div class="team"><div class="side" id="count"></div><div class="grid" id="left"></div></div><div class="team"><div class="side red">敵方陣容</div><div class="grid" id="right"></div></div></div><div id="cast"></div>
 <div class="foot"><b>羈絆</b><div id="bonus"></div><div class="tools"><button id="speed"></button><button id="skip">略過</button><button id="skipDefault"></button><button id="auto" aria-pressed="false">自動戰鬥：關</button><button id="start" class="gold">開始戰鬥</button></div></div></section>
-<footer><h3>契約英靈</h3><small id="owned"></small><div id="tabs"></div><span class="push hint">點擊肖像上陣或撤下　✦　拖曳或依序點選兩格換位</span></footer><div id="cards"></div>
+<footer><h3>契約英靈</h3><small id="owned"></small><div id="tabs"></div><span class="push hint">點擊肖像上陣或撤下　✦　拖曳或依序點選兩格換位　✦　◀▶ 或拖曳卡片可調整順序</span></footer><div id="cards"></div>
 <div class="row bottom"><h3>戰報</h3><div id="log" aria-live="polite"></div><button id="reset">重置存檔</button></div></main>
 <canvas></canvas><dialog></dialog>
 <script>
@@ -100,7 +105,7 @@ function loadGear(raw){
    let k=a.k
    aff.push({k,v:clamp(a.v,pool[k][1],pool[k][3])})
   }
-  let item={id,slot,rarity,ilvl:clamp(x.ilvl,1,1000),enh:clamp(x.enh,0,15),aff,spent:0}
+  let item={locked:x.locked===true,id,slot,rarity,ilvl:clamp(x.ilvl,1,1000),enh:clamp(x.enh,0,15),aff,spent:0}
   if(slot==='relic')item.main=main
   if(Number.isSafeInteger(x.spent))item.spent=clamp(x.spent,0,range(item.enh).reduce((s,j)=>s+costGear(item,j),0))
   ids.set(id,item)
@@ -157,14 +162,16 @@ function recycle(items){
 }
 function trimBag(){
  let loose=bag()
- return loose.length>60?'自動'+recycle(loose.sort(rankGear).slice(60)):''
+ if(loose.length<=60)return ''
+ let excess=loose.filter(x=>!x.locked).sort(rankGear).slice(60-loose.length)
+ return excess.length?'自動'+recycle(excess):''
 }
 function dropGear(count,n,big=false){
  if(!count)return ''
  let names=[]
  for(let j=0;j<count;j++){
   let roll=Math.random(),rarity=(big?[.2,.6,.9]:[.6,.88,.98]).filter(t=>roll>=t).length
-  let slot=pick(slots),x={id:D.gearNext++,slot,rarity,ilvl:n,enh:0,aff:[],spent:0}
+  let slot=pick(slots),x={locked:false,id:D.gearNext++,slot,rarity,ilvl:n,enh:0,aff:[],spent:0}
   if(slot==='relic')x.main=pick(['spd','hybrid'])
   let keys=Object.keys(pool),num=rarity<2?rarity+pick([0,1]):rarity
   while(num--){
@@ -180,18 +187,23 @@ function dropGear(count,n,big=false){
 function priority(){return [...new Set([...allies(),...range(H.length).filter(i=>D.l[i])])]}
 function bestGear(){
  if(battle)return
- D.equip=emptyEquip()
  let heroes=priority(),count=0
- for(let k of slots)D.gear.filter(x=>x.slot===k).sort(rankGear).slice(0,heroes.length).forEach((x,j)=>{
-  D.equip[heroes[j]][k]=x.id;count++
- })
+ for(let k of slots){
+  let pool=D.gear.filter(x=>x.slot===k&&(!x.locked||owner(x)<0)).sort(rankGear)
+  let j=0
+  for(let i of heroes){
+   let row=D.equip[i]
+   if(!itemById(row[k])?.locked)row[k]=pool[j++]?.id||0
+   if(row[k])count++
+  }
+ }
  refreshGear(-1,'最強配裝完成，共裝備 '+count+' 件')
 }
 function refreshGear(i,msg){
  let top=dialog.scrollTop
  if(msg)log(msg)
  render()
- if(i<0)inventory(msg);else detail(i)
+ if(parents.length)redraw();else if(i<0)inventory(msg);else detail(i)
  dialog.scrollTop=top
 }
 function wear(id,i,from=-1){
@@ -216,7 +228,7 @@ function enhance(id,num,from=-1){
 }
 function salvage(id,limit=3){
  if(battle)return
- let list=bag().filter(x=>id?x.id===id:x.rarity<=limit)
+ let list=bag().filter(x=>!x.locked&&(id?x.id===id:x.rarity<=limit))
  if(!list.length)return inventory('沒有符合條件的未裝備物品')
  if(!id&&!confirm('確定分解 '+list.length+' 件未裝備物品？此操作無法復原。'))return
  refreshGear(-1,recycle(list))
@@ -231,9 +243,16 @@ function gearTitle(x){
  return `<span style="color:${tints[x.rarity]}"><b class="grade">${rarityNames[x.rarity]}</b> ${slotName[x.slot]} Lv.${x.ilvl} +${x.enh}</span>`
 }
 function affText(k,v){return pool[k][0]+' +'+v+(['spd','initEnergy'].includes(k)?'':'%')}
+function toggleLock(id){
+ let x=itemById(id)
+ if(battle||!x)return
+ x.locked=!x.locked
+ save();redraw()
+}
 function gearInfo(x,actions){
+ let label=x.locked?'解除鎖定':'鎖定'
  let main=mainStats(x).map((v,j)=>v?['攻擊','生命','速度'][j]+' +'+v:'').filter(Boolean)
- return `<div class="gear" style="border-color:${tints[x.rarity]}">${gearTitle(x)} · 戰力 ${gearScore(x)}<br>${main.join('　')}<div class="mods">${x.aff.map(f=>affText(f.k,f.v)).join('　')}</div>${actions}</div>`
+ return `<div class="gear" style="border-color:${tints[x.rarity]}"><button class="${x.locked?'locked':''}" title="${label}" aria-label="${label}" onclick="toggleLock(${x.id})">${x.locked?'🔒':'🔓'}</button>${gearTitle(x)} · 戰力 ${gearScore(x)}<br>${main.join('　')}<div class="mods">${x.aff.map(f=>affText(f.k,f.v)).join('　')}</div>${actions}</div>`
 }
 function upgrades(x,i=-1){
  if(x.enh===15)return ' 已滿級'
@@ -242,6 +261,7 @@ function upgrades(x,i=-1){
 let slotFilter='',gradeFilter=''
 function inventory(msg=''){
  if(battle)return
+ redraw=()=>inventory()
  let select=(key,val,options)=>`<select onchange="${key}=this.value;inventory()">${options.map(([k,t])=>`<option value="${k}" ${val===k?'selected':''}>${t}</option>`).join('')}</select>`
  let rows=D.gear.filter(x=>(!slotFilter||slotFilter===x.slot)&&(!gradeFilter||gradeFilter===String(x.rarity))).sort(rankGear)
  pop(`<h2>⚔ 裝備背包 ${bag().length}/60</h2>◉ ${D.g}　♦ ${D.s}<br>
@@ -253,14 +273,19 @@ function inventory(msg=''){
  <div class="money">${msg}</div>`+(rows.map(x=>{
  let i=owner(x)
  return gearInfo(x,(i>=0?`已裝備：${H[i][0]} <button onclick="removeGear(${x.id})">卸下</button> 卸下後可分解`:
- `<select onchange="if(this.value)wear(${x.id},+this.value)"><option value="">裝備給…</option>${priority().map(h=>`<option value="${h}">${allies().includes(h)?'上陣':'候補'} · ${H[h][0]}</option>`).join('')}</select> <button onclick="salvage(${x.id})">分解</button>`)+upgrades(x))
+ `<select onchange="if(this.value)wear(${x.id},+this.value)"><option value="">裝備給…</option>${priority().map(h=>`<option value="${h}">${allies().includes(h)?'上陣':'候補'} · ${H[h][0]}</option>`).join('')}</select> <button ${x.locked?'disabled title="已鎖定，無法分解"':''} onclick="salvage(${x.id})">分解</button>`)+upgrades(x))
  }).join('')||'<p>沒有符合條件的裝備</p>'))
 }
 function chooseGear(i,k){
  if(battle)return
- pop('<h2>'+H[i][0]+' · '+slotName[k]+'</h2><button onclick="detail('+i+')">返回英雄</button>'+
- (bag().filter(x=>x.slot===k).sort(rankGear).map(x=>gearInfo(x,`<button onclick="wear(${x.id},${i},${i})">裝備</button>`)).join('')||'<p>背包沒有此類裝備</p>'))
+ if(dialog.open&&redraw)parents.push({draw:redraw,top:dialog.scrollTop})
+ redraw=()=>drawPicker(i,k)
+ redraw()
  dialog.scrollTop=0
+}
+function drawPicker(i,k){
+ pop('<h2>'+H[i][0]+' · '+slotName[k]+'</h2><button onclick="backView()">返回英雄</button>'+
+ (bag().filter(x=>x.slot===k).sort(rankGear).map(x=>gearInfo(x,`<button onclick="wear(${x.id},${i},${i})">裝備</button>`)).join('')||'<p>背包沒有此類裝備</p>'))
 }
 function heroGear(i,a){
  let base=stats(i,D.l[i],D.stars[i])
@@ -272,13 +297,14 @@ function heroGear(i,a){
 }
 $('#gear').onclick=()=>inventory()
 const MAX_STAGE=1000
-const key='nightGrid1',fresh=()=>({gear:[],gearNext:1,equip:emptyEquip(),n:1,cleared:false,g:500,s:30,l:[1,1,1,1,1,0,0,0,0,0,0,0],stars:Array(12).fill(1),p:[2,-1,-1,4,-1,0,-1,3,1],t:Date.now(),mute:false,skipDefault:true,v:1})
+const key='nightGrid1',fresh=()=>({order:range(H.length),gear:[],gearNext:1,equip:emptyEquip(),n:1,cleared:false,g:500,s:30,l:[1,1,1,1,1,0,0,0,0,0,0,0],stars:Array(12).fill(1),p:[2,-1,-1,4,-1,0,-1,3,1],t:Date.now(),mute:false,skipDefault:true,v:1})
 let D=fresh(),battle=false,sel=-1,units=[],timer,turn,ac,drag=-1
 try{let raw=JSON.parse(localStorage.getItem(key))||{}
 const valid=(x,d,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(x)?Math.min(max,Math.max(min,x)):d
 for(let k of ['g','s','n','t','v'])D[k]=valid(raw[k],D[k],k==='n'||k==='v'?1:0,k==='v'?2:k==='t'?Date.now():undefined)
 D.cleared=raw.cleared===true||D.n>MAX_STAGE
 D.n=Math.min(D.n,MAX_STAGE)
+if(Array.isArray(raw.order))D.order=[...new Set([...raw.order.filter(i=>D.order.includes(i)),...D.order])]
 D.mute=raw.mute===true
 D.skipDefault=raw.skipDefault!==false
 for(let k of ['l','stars'])if(Array.isArray(raw[k]))D[k]=H.map((_,i)=>valid(raw[k][i],D[k][i],k==='stars'||i<5?1:0,1000000))
@@ -295,7 +321,38 @@ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()
 ;[[550],[230],[95],[150,80],[294,440,587],[660,880],[392,494,587,784],[294,247,196],[800,1050,1320]][k].forEach((f,i)=>{
 let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type=k>0&&k<4?'sawtooth':'sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(k<4?f*.32:f*1.05,t+.13);g.gain.setValueAtTime(.045,t);g.gain.exponentialRampToValueAtTime(.0001,t+(k<4?.16:.5));o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.51)})}catch{}}
 document.addEventListener('click',()=>fx(0),true)
-function pop(html){dialog.innerHTML=html+'<p></p><button onclick="dialog.close()">關閉</button>';dialog.showModal()}
+const parents=[]
+let redraw=null,pressedOutside=false,releasedOutside=false
+function clearViews(){
+ parents.length=0;redraw=null;pressedOutside=releasedOutside=false
+}
+function closeViews(){clearViews();dialog.close()}
+function backView(){
+ let parent=parents.pop()
+ if(!parent)return closeViews()
+ parent.draw()
+ dialog.scrollTop=parent.top
+}
+function outside(e){
+ let r=dialog.getBoundingClientRect()
+ return e.target===dialog&&(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom)
+}
+dialog.onpointerdown=e=>{pressedOutside=outside(e);releasedOutside=false}
+dialog.onpointerup=e=>{releasedOutside=outside(e)}
+dialog.onpointercancel=()=>{pressedOutside=false}
+dialog.onclick=e=>{
+ let close=pressedOutside&&releasedOutside&&outside(e)
+ pressedOutside=releasedOutside=false
+ if(close)backView()
+}
+dialog.oncancel=e=>{e.preventDefault();backView()}
+dialog.onclose=()=>{if(!dialog.open)clearViews()}
+function pop(html){
+ let top=dialog.open?dialog.scrollTop:0
+ dialog.innerHTML=html+'<p></p><button onclick="backView()">關閉</button>'
+ if(!dialog.open)dialog.showModal()
+ dialog.scrollTop=top
+}
 const logLimit=50
 function log(...entries){
 let e=$('#log')
@@ -399,14 +456,29 @@ $('#bonus').innerHTML=counts().map((n,f)=>`<button onclick="tier(${f})" style="-
 renderCards()
 $('#start').disabled=!allies().length;$('#skip').hidden=true;$('#start').textContent='開始戰鬥';$('#cards').style.pointerEvents=''
 }
+function rosterGroups(){
+ let visible=i=>filter<0||H[i][2]===filter
+ let team=allies(),owned=D.order.filter(i=>visible(i)&&D.l[i])
+ return [owned.filter(i=>team.includes(i)),owned.filter(i=>!team.includes(i)),range(H.length).filter(i=>visible(i)&&!D.l[i])]
+}
+function shiftHero(i,step){
+ if(battle||!D.l[i])return
+ let group=rosterGroups().find(g=>g.includes(i))
+ if(!group)return
+ let a=D.order.indexOf(i),b=D.order.indexOf(group[group.indexOf(i)+step])
+ if(b<0)return
+ ;[D.order[a],D.order[b]]=[D.order[b],D.order[a]]
+ save();renderCards()
+}
 function renderCards(){
 document.querySelectorAll('#tabs button').forEach((el,i)=>el.classList.toggle('selected',i===filter+1))
-$('#cards').innerHTML=H.map(([name,r,f],i)=>{
-if(filter>=0&&filter!==f)return ""
+$('#cards').innerHTML=rosterGroups().flatMap(group=>group.map((i,j)=>{
+let [name,r,f]=H[i]
+let moves=`<div class="moves"><button aria-label="往前移" onclick="shiftHero(${i},-1)" ${j?'':'disabled'}>◀</button><button aria-label="往後移" onclick="shiftHero(${i},1)" ${j===group.length-1?'disabled':''}>▶</button></div>`
 let on=allies().includes(i),l=D.l[i]
-return `<div data-id="${i}" class="card ${on?'on':l?'':'lock'}" style="--c:${colors[f]}"><button onclick="deploy(${i})" draggable="${!!l}"><span class="badge">${on?'✓ 上陣':l?'候補':'未招募'}</span>${portrait(i)}<b>${name}</b><em>${sig[f]} ${factions[f]} · ${roles[r]}</em><small>${l?'等級 '+l+'　★'+D.stars[i]:'♦ 30 碎片'}</small>${l?pips(i):''}</button><button onclick="detail(${i})">${l?'養成':'招募'}</button>${l?levelButtons(i):''}<button class="info" aria-label="${name}技能" onclick="detail(${i})">ⓘ</button></div>`}).join('')
+return `<div data-id="${i}" class="card ${on?'on':l?'':'lock'}" style="--c:${colors[f]}"><button onclick="deploy(${i})" draggable="${!!l}"><span class="badge">${on?'✓ 上陣':l?'候補':'未招募'}</span>${portrait(i)}<b>${name}</b><em>${sig[f]} ${factions[f]} · ${roles[r]}</em><small>${l?'等級 '+l+'　★'+D.stars[i]:'♦ 30 碎片'}</small>${l?pips(i):''}</button><button onclick="detail(${i})">${l?'養成':'招募'}</button>${l?levelButtons(i)+moves:''}<button class="info" aria-label="${name}技能" onclick="detail(${i})">ⓘ</button></div>`})).join('')
 }
-function guide(){pop('<h2>永夜契約</h2><p>勝利或開啟每滿 20 分鐘的寶箱可獲裝備。每五關必掉。背包可依陣位配裝、強化至 +15 或分解。未裝備超過 60 件時自動分解戰力最低者。</p><p>預設略過戰鬥，戰報保留最近 50 筆。點「略過戰鬥：開」即可切換為觀看模式。</p><p>角色卡與 ⓘ 養成頁可點「升100級」，費用按各級金幣加總。</p><p>戰鬥上限為 500 回合（每次行動算一回合），達上限時比較雙方剩餘生命比例總和，平手算敗。第 100 回合起發動「永夜狂暴」，之後每 10 回合疊加一層。每層使全場傷害 +25%（含流血），治療與護盾獲得量 -15%（最低保留 10%）。</p><p>點選肖像上陣或撤下，最多五人。拖曳肖像至指定位置，或依序點兩格換位。我方右列為前排。爆發優先攻擊後排，滿怒下次行動施放絕技。點敵人或 ⓘ 查看技能。🛡吸收傷害，❄冰凍與💫暈眩跳過行動，🤐沉默只能普攻，😡嘲諷強制優先選取。🩸流血於兩次行動前各扣最大生命 5%（血棘普攻可提高此比例），💔破甲至兩次行動結束前承傷增加 25%。</p>點羈絆查看全隊加成。'+pact+'<p>同職業兩人使全隊獲得加成</p><p>'+effects.map((x,i)=>roles[i]+'　'+x).join('<br>')+'</p>升星同步提升三種技能等級。寶箱依目前關卡計算，每五關額外提升產量，上限 2 小時。領取會重新計時。第 11～999 關為無盡模式，第 1000 關是終章首領戰。勝利後獲得破關徽章，可重戰終章。終章結算時自動戰鬥會關閉。')}
+function guide(){pop('<h2>永夜契約</h2><p>勝利或開啟每滿 20 分鐘的寶箱可獲裝備。每五關必掉。背包可依陣位配裝、強化至 +15 或分解。未裝備超過 60 件時自動分解未鎖定且戰力最低者。🔒 防止分解與自動換下。</p><p>預設略過戰鬥，戰報保留最近 50 筆。點「略過戰鬥：開」即可切換為觀看模式。</p><p>角色卡與 ⓘ 養成頁可點「升100級」，費用按各級金幣加總。</p><p>戰鬥上限為 500 回合（每次行動算一回合），達上限時比較雙方剩餘生命比例總和，平手算敗。第 100 回合起發動「永夜狂暴」，之後每 10 回合疊加一層。每層使全場傷害 +25%（含流血），治療與護盾獲得量 -15%（最低保留 10%）。</p><p>點選肖像上陣或撤下，最多五人。拖曳肖像至指定位置，或依序點兩格換位。我方右列為前排。爆發優先攻擊後排，滿怒下次行動施放絕技。點敵人或 ⓘ 查看技能。🛡吸收傷害，❄冰凍與💫暈眩跳過行動，🤐沉默只能普攻，😡嘲諷強制優先選取。🩸流血於兩次行動前各扣最大生命 5%（血棘普攻可提高此比例），💔破甲至兩次行動結束前承傷增加 25%。</p>點羈絆查看全隊加成。'+pact+'<p>同職業兩人使全隊獲得加成</p><p>'+effects.map((x,i)=>roles[i]+'　'+x).join('<br>')+'</p>升星同步提升三種技能等級。寶箱依目前關卡計算，每五關額外提升產量，上限 2 小時。領取會重新計時。第 11～999 關為無盡模式，第 1000 關是終章首領戰。勝利後獲得破關徽章，可重戰終章。終章結算時自動戰鬥會關閉。')}
 $('#help').onclick=guide
 $('#reset').onclick=()=>{if(!battle&&confirm('確定清除所有進度並重新開始？')){setAuto(false);D=fresh();render();$('#log').innerHTML=''}}
 function deploy(i,p){
@@ -422,16 +494,45 @@ $('#left').onclick=e=>{let p=pos(e);if(battle||isNaN(p))return
 if(e.target.closest(".info"))return detail(D.p[p])
 if(sel>=0)deploy(D.p[sel],p);else if(D.p[p]>=0){sel=p;boards()}}
 $('#right').onclick=e=>{let u=units.find(x=>x.e&&x.p===pos(e));if(u&&!battle)detail(u.i,u)}
+let rosterDrag=false,highlight=null
+function markCard(card){
+ highlight?.classList.remove('drop')
+ highlight=card
+ card?.classList.add('drop')
+}
+function dropCard(e){
+ let card=e.target.closest('.card')
+ return !battle&&rosterDrag&&drag>=0&&card&&D.l[card.dataset.id]&&+card.dataset.id!==drag?card:null
+}
+$('#cards').ondragover=e=>{
+ let card=dropCard(e)
+ markCard(card)
+ if(card)e.preventDefault()
+}
+$('#cards').ondragleave=e=>{if(!highlight?.contains(e.relatedTarget))markCard(null)}
+$('#cards').ondrop=e=>{
+ let card=dropCard(e)
+ if(!card)return
+ e.preventDefault()
+ let target=D.order.indexOf(+card.dataset.id)
+ D.order.splice(D.order.indexOf(drag),1)
+ D.order.splice(target,0,drag)
+ endDrag()
+ save();renderCards()
+}
 document.ondragstart=e=>{if(battle)return e.preventDefault()
 let card=e.target.closest('.card');drag=card?Number(card.dataset.id):D.p[pos(e)]
-if(!D.l[drag])return e.preventDefault()
+rosterDrag=!!card
+if(!D.l[drag]){drag=-1;return e.preventDefault()}
 e.dataTransfer.setData('text/plain',drag)}
-document.ondragend=()=>drag=-1
+function endDrag(){drag=-1;rosterDrag=false;markCard(null)}
+document.ondragend=endDrag
 $('#left').ondragover=e=>e.preventDefault()
-$('#left').ondrop=e=>{e.preventDefault();if(drag>=0&&!isNaN(pos(e)))deploy(drag,pos(e))}
+$('#left').ondrop=e=>{e.preventDefault();if(drag>=0&&!isNaN(pos(e)))deploy(drag,pos(e));endDrag()}
 const fmt=n=>+n.toFixed(3)
 function detail(i,u){
 if(battle)return
+redraw=()=>detail(i,u)
 let [name,r,f,skill,desc]=H[i],l=D.l[i],s=D.stars[i],a=u||units.find(x=>!x.e&&x.i===i)||geared(i,l||1,s)
 let [pass,pd,active,cd,ad]=skills[i],lv=u?1:s,k=skillScale(lv)
 pop(portrait(i)+`<h2>${u?u.name:name}</h2>${label(f)} · ${roles[r]}　等級 ${u?D.n:l||1} ★${lv}　技能 Lv.${lv}<br>克制 ${label(next(f))}　受制於 ${label(next(next(next(f))))}
@@ -633,7 +734,7 @@ function begin(){
 clearTimeout(autoTimer)
 if(battle||!allies().length)return
 document.querySelectorAll('.level').forEach(button=>button.disabled=true)
-dialog.close();battle=true;$('#gear').disabled=true;fast=false;turn=0;sel=-1;setup()
+closeViews();battle=true;$('#gear').disabled=true;fast=false;turn=0;sel=-1;setup()
 if(auto)document.querySelectorAll('#log > :not(.summary)').forEach(el=>el.remove())
 else $('#log').innerHTML=''
 if(D.skipDefault)return skipBattle()
