@@ -34,9 +34,11 @@ header>*{max-width:100%;overflow-wrap:anywhere}
 .card .moves button{flex:1;min-width:0;width:auto;background:#211c30;border:1px solid var(--line);padding:4px;color:var(--g);font-size:11px}
 .gear .locked{border-color:var(--g);color:var(--g)}
 footer .hint{display:block;min-width:0;white-space:normal}
+@media(max-width:520px){header h1{order:-2}#help{order:-1;margin-left:auto}#fund{margin-left:0}#chest{order:2}#gear,#sound{order:1}}#intel{font-size:12px;line-height:17px;margin:4px auto 0;padding:0 8px;max-width:640px;color:#ffc9b0}
+#recall{font-size:12px;padding:3px 8px;color:var(--g)}
 </style>
 <main><header><h1>☾ 永夜契約 <small>九宮格自走棋</small></h1><span class="money push" id="fund"></span><button id="chest"></button><button id="gear"></button><button id="sound"></button><button id="help">說明</button></header>
-<section class="arena"><svg id="sky" viewBox="0 0 1200 500" preserveAspectRatio="none"></svg><div class="stage"><small id="stage"></small><b id="cleared" hidden>✦ 1000 關已破關</b><h2 id="title"></h2><div id="wheel"></div></div><div class="boards"><div class="team"><div class="side" id="count"></div><div class="grid" id="left"></div></div><div class="team"><div class="side red">敵方陣容</div><div class="grid" id="right"></div></div></div><div id="cast"></div>
+<section class="arena"><svg id="sky" viewBox="0 0 1200 500" preserveAspectRatio="none"></svg><div class="stage"><small id="stage"></small><b id="cleared" hidden>✦ 1000 關已破關</b><h2 id="title"></h2><div id="wheel"></div><div id="intel"></div></div><div class="boards"><div class="team"><div class="side" id="count"></div><div class="grid" id="left"></div></div><div class="team"><div class="side red">敵方陣容</div><div class="grid" id="right"></div></div></div><div id="cast"></div>
 <div class="foot"><b>羈絆</b><div id="bonus"></div><div class="tools"><button id="speed"></button><button id="skip">略過</button><button id="skipDefault"></button><button id="auto" aria-pressed="false">自動戰鬥：關</button><button id="start" class="gold">開始戰鬥</button></div></div></section>
 <footer><h3>契約英靈</h3><small id="owned"></small><div id="tabs"></div><span class="push hint">點擊肖像上陣或撤下　✦　拖曳或依序點選兩格換位　✦　◀▶ 或拖曳卡片可調整順序</span></footer><div id="cards"></div>
 <div class="row bottom"><h3>戰報</h3><div id="log" aria-live="polite"></div><button id="reset">重置存檔</button></div></main>
@@ -297,13 +299,15 @@ function heroGear(i,a){
 }
 $('#gear').onclick=()=>inventory()
 const MAX_STAGE=1000
-const key='nightGrid1',fresh=()=>({order:range(H.length),gear:[],gearNext:1,equip:emptyEquip(),n:1,cleared:false,g:500,s:30,l:[1,1,1,1,1,0,0,0,0,0,0,0],stars:Array(12).fill(1),p:[2,-1,-1,4,-1,0,-1,3,1],t:Date.now(),mute:false,skipDefault:true,v:1})
-let D=fresh(),battle=false,sel=-1,units=[],timer,turn,ac,drag=-1
+const key='nightGrid1',fresh=()=>({arrival:0,fails:[0,0],memo:{},order:range(H.length),gear:[],gearNext:1,equip:emptyEquip(),n:1,cleared:false,g:500,s:30,l:[1,1,1,1,1,0,0,0,0,0,0,0],stars:Array(12).fill(1),p:[2,-1,-1,4,-1,0,-1,3,1],t:Date.now(),mute:false,skipDefault:true,v:1})
+let home=null,D=fresh(),battle=false,sel=-1,units=[],timer,turn,ac,drag=-1
 try{let raw=JSON.parse(localStorage.getItem(key))||{}
 const valid=(x,d,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(x)?Math.min(max,Math.max(min,x)):d
 for(let k of ['g','s','n','t','v'])D[k]=valid(raw[k],D[k],k==='n'||k==='v'?1:0,k==='v'?2:k==='t'?Date.now():undefined)
 D.cleared=raw.cleared===true||D.n>MAX_STAGE
 D.n=Math.min(D.n,MAX_STAGE)
+if(raw.n!==undefined)D.arrival=Number.isInteger(raw.arrival)&&raw.arrival>=0&&raw.arrival<=D.n?raw.arrival:D.n
+if(Array.isArray(raw.fails)&&raw.fails.length===2&&raw.fails.every(x=>Number.isSafeInteger(x)&&x>=0))D.fails=[...raw.fails]
 if(Array.isArray(raw.order))D.order=[...new Set([...raw.order.filter(i=>D.order.includes(i)),...D.order])]
 D.mute=raw.mute===true
 D.skipDefault=raw.skipDefault!==false
@@ -313,8 +317,12 @@ if(Array.isArray(raw.p))D.p=range(9).map(p=>{
 let i=raw.p[p]
 if(!Number.isInteger(i)||!D.l[i]||seen.has(i)||seen.size>=5)return -1
 seen.add(i);return i})
-loadGear(raw)}catch{}
-function save(){try{localStorage.setItem(key,JSON.stringify(D))}catch{$('#help').textContent='說明（無法存檔）'}}
+loadGear(raw)
+ if(raw.memo&&typeof raw.memo==='object')for(let k of range(4).flatMap(t=>[t+'-0',t+'-2'])){
+  let p=raw.memo[k]
+  if(Array.isArray(p)&&p.length===9&&p.every(i=>i===-1||Number.isInteger(i)&&D.l[i]>0)){let on=p.filter(i=>i>=0);if(on.length&&on.length<=5&&new Set(on).size===on.length)D.memo[k]=[...p]}
+ }}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(home?{...D,p:home.p,equip:home.equip}:D))}catch{$('#help').textContent='說明（無法存檔）'}}
 function fx(k){
 if(D.mute)return
 try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()
@@ -362,7 +370,8 @@ e.insertAdjacentHTML('beforeend',entries.map(t=>'<div>'+t+'</div>').join(''))
 e.scrollTop=e.scrollHeight}
 function battleLog(t){if(fast)fastLog.push(t);else log(t)}
 const stages=['暮色森林','荒蕪墓園','血棘長廊','霜語祭壇','黑鐵王座','沉沒聖堂','幻月之塔','亡魂要塞','星蝕深淵','永夜之巔'],waves=[[5,7,2],[9,1,3,6],[5,10,7,11],[0,3,8,2,4],[9,1,7,3],[0,5,2,6,4],[5,3,7,8,4],[9,5,10,8,11],[5,7,3,4,1],[8,0,10,7,4]]
-const allies=()=>D.p.filter(i=>i>=0),boss=()=>D.n===5||D.n===10||D.n===MAX_STAGE
+const enemyStar=n=>n<=10?1:1+Math.floor(n/(n%5?60:44))
+const allies=()=>D.p.filter(i=>i>=0),boss=()=>D.n%5===0
 function stats(i,l,s,b=false){let r=H[i][1],m=(1+.17*(l-1))*(1+.32*(s-1))*(i>=5?1.09:1)
 return {def:[20,4,6,7,5][r],crit:10,max:Math.round([1250,700,790,830,810][r]*m*(b?2:1)),atk:Math.round([96,165,145,114,108][r]*m*(b?1.35:1)),spd:[86,124,108,103,95][r]+i}}
 let filter=-1
@@ -387,12 +396,58 @@ function clean(x){x.freeze=x.stun=x.bleed=x.broken=x.mute=0}
 function skillScale(lv){
 let n=lv-1
 return n<=10?1+.08*n:2-1/(n-5)}
+
+// 首領隊伍依序為 秘法、血裔、聖光、暗影；弱點陣營為剋制它的一方
+const bossTeams=[[8,0,2,3,4],[9,1,10,11,8],[6,0,3,4,2],[1,9,5,7,10]],foeFaction=[2,3,0,1]
+const squad=()=>D.n>10&&boss()?bossTeams[D.n/5%4]:waves[(D.n-1)%10]
+const twist=()=>D.n>10&&boss()
+// 每 100 關左右對調，同一首領會換邊
+function edge(){return (D.n/5+Math.floor(D.n/100))%2?0:2}
+function guarding(){let line=allies().filter(i=>D.p.indexOf(i)%3===edge());return line.length===1&&H[line[0]][1]===0&&!allies().some(i=>D.p.indexOf(i)%3===2-edge()&&H[i][1]===0)}
+// 連敗看破：同一關第 3 敗起，每敗使敵軍再弱 4%，最多 24%，過關即清除
+const insight=()=>D.fails[0]===D.n?Math.min(.24,Math.max(0,D.fails[1]-2)*.04):0
+const insightText=()=>insight()?'<br>連敗看破：敵軍 -'+Math.round(insight()*100)+'%':''
+
+const weak=()=>wheel.find(f=>next(f)===foeFaction[D.n/5%4])
+function ready(){return guarding()&&counts()[weak()]>=2}
+// 秘法、暗影首領隊伍不吃冰凍、沉默與斬殺
+const steady=()=>twist()&&D.n/5%4%3===0
+const memoKey=()=>D.n/5%4+'-'+edge()
+const fifth=a=>[...a].sort((x,y)=>y-x)[4]
+// 候補同步：以第五高為準，集中養一人不會得利
+function synced(i){let l=D.l,s=D.stars.map((x,j)=>l[j]?x:0);return D.n>10?[Math.max(l[i],Math.floor(fifth(l)*.9)),Math.max(D.stars[i],Math.floor(fifth(s)*.9))]:[l[i],D.stars[i]]}
+function bestGearSilent(){
+ let heroes=priority()
+ for(let k of slots){
+  let list=D.gear.filter(x=>x.slot===k&&(!x.locked||owner(x)<0)).sort(rankGear),j=0
+  for(let i of heroes){let row=D.equip[i];if(!itemById(row[k])?.locked)row[k]=list[j++]?.id||0}
+ }
+}
+function recall(){
+ let p=D.memo[memoKey()]
+ if(battle||!p)return
+ let same=p.every(i=>i<0||allies().includes(i))
+ D.p=[...p]
+ if(!same)bestGearSilent()
+ render()
+}
+function intel(){
+ if(D.n<=10)return ''
+ if(!twist())return '敵方 ★'+enemyStar(D.n)+'　下次首領：第 '+Math.ceil(D.n/5)*5+' 關'
+ let p=D.memo[memoKey()]
+ return '♛ '+label(foeFaction[D.n/5%4])+'首領 ★'+enemyStar(D.n)+'　弱點 '+label(weak())+'兩人破界，未破直接傷害 -30% '+(counts()[weak()]>1?'✓':'○')+(steady()?'<br>免疫冰凍、沉默、斬殺':'')+'<br>先攻'+(edge()?'右':'左')+'欄　坦克獨守該欄、對側無坦克：攻血 +25% '+(guarding()?'✓':'○')+(p&&p.join()!==D.p.join()?' <button id="recall" onclick="recall()">套用上次勝陣</button>':'')
+}
 function setup(){
 units=[]
-let w=waves[(D.n-1)%10],a=roles.map((_,r)=>allies().filter(i=>H[i][1]===r).length>=2)
+let w=squad(),a=roles.map((_,r)=>allies().filter(i=>H[i][1]===r).length>=2)
 function add(i,p,e,b){
-let st=e?stats(i,D.n,1,b):geared(i,D.l[i],D.stars[i]),z=e?[]:a,q=e?[0,0,0,0]:bonds()
-let scale=skillScale(e?1:D.stars[i])
+let es=enemyStar(D.n),st=e?stats(i,D.n,es,b):geared(i,...synced(i)),z=e?[]:a,q=e?[0,0,0,0]:bonds()
+let scale=skillScale(e?es:synced(i)[1])
+if(D.n>10){
+ let ramp=D.arrival?Math.min(1,(D.n-D.arrival)/150):1
+ let power=e?(boss()?[0.9,0.99,0.882,0.918][D.n/5%4]:1)*(.52+.48*ramp)*(1-insight()):twist()&&guarding()?1.25:1
+ st.max=Math.round(st.max*power);st.atk=Math.round(st.atk*power)
+}
 units.push({...st,scale,i,p,e,b,z,q,cd:skills[i][3],crit:st.crit+(q[1]>=2?12:0),r:H[i][1],hp:st.max,shield:q[0]>=2?Math.round(st.max*.15*(q[0]>=3?1.25:1)):0,rage:Math.min(100,(st.bonus?.initEnergy||0)+(z[3]?35:0)+(i===3?Math.round(25*scale):0)),time:100/st.spd,stun:0,taunt:0,name:(b?'魔王・':'')+H[i][0]})}
 D.p.forEach((i,p)=>{if(i>=0)add(i,p,false,false)})
 w.forEach((i,j)=>add(i,[[3,2,8,4,5],[5,0,6,4,8]][+(D.n===10)][j],true,boss()&&!j))
@@ -446,9 +501,10 @@ $('#auto').onclick=()=>setAuto(!auto)
 function render(){
 if(auto&&!allies().length)setAuto(false)
 sel=-1;setup();boards();hud()
-$('#stage').textContent=D.n===MAX_STAGE?'♛ 終章 · 第 1000 關':D.n>10?`無盡 ${D.n-10}（第 ${D.n} / ${MAX_STAGE} 關）`:(boss()?'♛ 首領戰　':'✦ ')+'第 '+D.n+' 關 ✦'
+$('#stage').textContent=D.n===MAX_STAGE?'♛ 終章 · 第 1000 關':D.n>10?`${boss()?'♛ 首領 · ':''}無盡 ${D.n-10}（第 ${D.n} / ${MAX_STAGE} 關）`:(boss()?'♛ 首領戰　':'✦ ')+'第 '+D.n+' 關 ✦'
 $('#cleared').hidden=!D.cleared
 $('#title').textContent=stages[(D.n-1)%10]
+$('#intel').innerHTML=intel()+(D.n>10?insightText():'')
 $('#count').textContent='我方陣容　'+allies().length+' / 5'
 $('#owned').textContent='已招募 '+D.l.filter(Boolean).length+' / 12'
 $('#tabs').innerHTML=[-1,0,1,2,3].map(f=>`<button class="${filter===f?'selected':''}" onclick="filter=${f};renderCards()">${f<0?'全部':label(f)}</button>`).join('')
@@ -478,7 +534,7 @@ let moves=`<div class="moves"><button aria-label="往前移" onclick="shiftHero(
 let on=allies().includes(i),l=D.l[i]
 return `<div data-id="${i}" class="card ${on?'on':l?'':'lock'}" style="--c:${colors[f]}"><button onclick="deploy(${i})" draggable="${!!l}"><span class="badge">${on?'✓ 上陣':l?'候補':'未招募'}</span>${portrait(i)}<b>${name}</b><em>${sig[f]} ${factions[f]} · ${roles[r]}</em><small>${l?'等級 '+l+'　★'+D.stars[i]:'♦ 30 碎片'}</small>${l?pips(i):''}</button><button onclick="detail(${i})">${l?'養成':'招募'}</button>${l?levelButtons(i)+moves:''}<button class="info" aria-label="${name}技能" onclick="detail(${i})">ⓘ</button></div>`})).join('')
 }
-function guide(){pop('<h2>永夜契約</h2><p>勝利或開啟每滿 20 分鐘的寶箱可獲裝備。每五關必掉。背包可依陣位配裝、強化至 +15 或分解。未裝備超過 60 件時自動分解未鎖定且戰力最低者。🔒 防止分解與自動換下。</p><p>預設略過戰鬥，戰報保留最近 50 筆。點「略過戰鬥：開」即可切換為觀看模式。</p><p>角色卡與 ⓘ 養成頁可點「升100級」，費用按各級金幣加總。</p><p>戰鬥上限為 500 回合（每次行動算一回合），達上限時比較雙方剩餘生命比例總和，平手算敗。第 100 回合起發動「永夜狂暴」，之後每 10 回合疊加一層。每層使全場傷害 +25%（含流血），治療與護盾獲得量 -15%（最低保留 10%）。</p><p>點選肖像上陣或撤下，最多五人。拖曳肖像至指定位置，或依序點兩格換位。我方右列為前排。爆發優先攻擊後排，滿怒下次行動施放絕技。點敵人或 ⓘ 查看技能。🛡吸收傷害，❄冰凍與💫暈眩跳過行動，🤐沉默只能普攻，😡嘲諷強制優先選取。🩸流血於兩次行動前各扣最大生命 5%（血棘普攻可提高此比例），💔破甲至兩次行動結束前承傷增加 25%。</p>點羈絆查看全隊加成。'+pact+'<p>同職業兩人使全隊獲得加成</p><p>'+effects.map((x,i)=>roles[i]+'　'+x).join('<br>')+'</p>升星同步提升三種技能等級。寶箱依目前關卡計算，每五關額外提升產量，上限 2 小時。領取會重新計時。第 11～999 關為無盡模式，第 1000 關是終章首領戰。勝利後獲得破關徽章，可重戰終章。終章結算時自動戰鬥會關閉。')}
+function guide(){pop('<h2>永夜契約</h2><p>勝利或開啟每滿 20 分鐘的寶箱可獲裝備。每五關必掉。背包可依陣位配裝、強化至 +15 或分解。未裝備超過 60 件時自動分解未鎖定且戰力最低者。🔒 防止分解與自動換下。</p><p>預設略過戰鬥，戰報保留最近 50 筆。點「略過戰鬥：開」即可切換為觀看模式。</p><p>角色卡與 ⓘ 養成頁可點「升100級」，費用按各級金幣加總。</p><p>戰鬥上限為 500 回合（每次行動算一回合），達上限時比較雙方剩餘生命比例總和，平手算敗。第 100 回合起發動「永夜狂暴」，之後每 10 回合疊加一層。每層使全場傷害 +25%（含流血），治療與護盾獲得量 -15%（最低保留 10%）。</p><p>點選肖像上陣或撤下，最多五人。拖曳肖像至指定位置，或依序點兩格換位。我方右列為前排。爆發優先攻擊後排（首領隊伍改攻公布的欄位），滿怒下次行動施放絕技。點敵人或 ⓘ 查看技能。🛡吸收傷害，❄冰凍與💫暈眩跳過行動，🤐沉默只能普攻，😡嘲諷強制優先選取。🩸流血於兩次行動前各扣最大生命 5%（血棘普攻可提高此比例），💔破甲至兩次行動結束前承傷增加 25%。</p>點羈絆查看全隊加成。'+pact+'<p>同職業兩人使全隊獲得加成</p><p>'+effects.map((x,i)=>roles[i]+'　'+x).join('<br>')+'</p>升星同步提升三種技能等級。寶箱依目前關卡計算，每五關額外提升產量，上限 2 小時。領取會重新計時。'+'第 11 關起每五關有首領，敵軍也會升星。首領先攻擊公布的左欄或右欄（嘲諷仍優先），坦克獨守該欄、對側欄沒有坦克時，全隊攻擊與生命 +25%。首領有結界，我方直接傷害 -30%，上陣 2 名弱點陣營英靈即可破除。秘法與暗影首領隊伍免疫冰凍、沉默與斬殺。候補同步：出戰英靈的等級與星等，至少為第五高者的 90%，不改變養成。打贏首領的陣型會記住，可一鍵套用，自動戰鬥也會自動換上並在戰後換回。同一關第 3 敗起，每敗使敵軍弱 4%，最多 24%。舊存檔從原關卡起，用 150 關逐步適應新強度。第 11～999 關為無盡模式，第 1000 關是終章首領戰。勝利後獲得破關徽章，可重戰終章。終章結算時自動戰鬥會關閉。')}
 $('#help').onclick=guide
 $('#reset').onclick=()=>{if(!battle&&confirm('確定清除所有進度並重新開始？')){setAuto(false);D=fresh();render();$('#log').innerHTML=''}}
 function deploy(i,p){
@@ -534,8 +590,8 @@ function detail(i,u){
 if(battle)return
 redraw=()=>detail(i,u)
 let [name,r,f,skill,desc]=H[i],l=D.l[i],s=D.stars[i],a=u||units.find(x=>!x.e&&x.i===i)||geared(i,l||1,s)
-let [pass,pd,active,cd,ad]=skills[i],lv=u?1:s,k=skillScale(lv)
-pop(portrait(i)+`<h2>${u?u.name:name}</h2>${label(f)} · ${roles[r]}　等級 ${u?D.n:l||1} ★${lv}　技能 Lv.${lv}<br>克制 ${label(next(f))}　受制於 ${label(next(next(next(f))))}
+let [pass,pd,active,cd,ad]=skills[i],lv=u?enemyStar(D.n):s,k=skillScale(lv)
+pop(portrait(i)+`<h2>${u?u.name:name}</h2>${label(f)} · ${roles[r]}　等級 ${u?D.n:l||1} ★${lv}　技能 Lv.${lv}${u||!l||synced(i).join()===[l,s].join()?'':`<br>候補同步：出戰時視為 等級 ${synced(i)[0]} ★${synced(i)[1]}`}<br>克制 ${label(next(f))}　受制於 ${label(next(next(next(f))))}
 <p>生命 ${a.max}　攻擊 ${a.atk}　防禦 ${a.def}%　速度 ${a.spd}　暴擊 ${a.crit}%</p>
 <div class="skills"><b>被動技 Lv.${lv} · ${pass}</b>${pd(k)}<b>主動技 Lv.${lv} · ${active}（冷卻 ${cd} 回合）</b>${ad(k)}<b>必殺技 Lv.${lv} · ${skill}</b>${desc(k)}</div>`+(u?'':`<p>升至 ${s+1}★：技能升至 Lv.${s+1}，${skill}：${desc(skillScale(s+1))}</p>`+(l?`${levelButtons(i,true)}<button onclick="buy(${i},1)" ${D.s<s*20?'disabled':''}>升星 ♦ ${s*20}</button>`:`<button onclick="buy(${i},2)" ${D.s<30?'disabled':''}>招募 ♦ 30</button>`)+`<p>持有 ◉ ${D.g}　♦ ${D.s}</p>${l?heroGear(i,a):""}`))}
 function compactGold(g){
@@ -607,6 +663,7 @@ let margin=ctx.measureText(t).width/2+3;X=Math.min(innerWidth-margin,Math.max(ma
 if(sparks.length)requestAnimationFrame(draw)}
 function step(){
 turn++
+if(steady())for(let u of units)if(u.e)u.freeze=u.mute=0
 const stacks=turn>=100?Math.floor((turn-100)/10)+1:0
 const dmgMult=1+stacks*.25,sustainMult=Math.max(.1,1-stacks*.15)
 const sustain=n=>Math.round(n*sustainMult)
@@ -631,12 +688,12 @@ function hit(b,m){
 if(!b.hp)return
 let crit=Math.random()*100<a.crit,counter=next(H[i][2])===H[b.i][2]
 let back=b.p%3===(b.e?2:0)
-let v=Math.round(atk*m*(active||ult?scale:1)*(counter?1.2:1)*(crit?1.7+(a.bonus?.critDmg||0)/100+(a.z[1]?.5:0)+(dark>=3?.3:0):1)
+let v=Math.round(atk*m*(active||ult?scale:1)*(counter?1.2:1)*(!a.e&&twist()&&counts()[weak()]<2?0.7:1)*(crit?1.7+(a.bonus?.critDmg||0)/100+(a.z[1]?.5:0)+(dark>=3?.3:0):1)
  *(back&&dark>=3?1.15:1)*(arc>=3&&(ult||active)?1.2:1)*(i===7&&b.hp<b.max/4?1+.5*scale:1)
  *(1-(b.bonus?.dmgRed||0)/100)*(b.z[0]?.82:1)*(1-b.def/100)*(b.broken?1.25:1)*(b.q[0]>=4?.88:1)*dmgMult)
 let block=Math.min(b.shield,v)
 b.shield-=block;v=Math.min(b.hp,v-block);b.hp-=v
-if(v&&dark>=4&&!b.b&&b.hp&&b.hp<=b.max*.12){b.hp=0;txt+=' 斬殺'}
+if(v&&dark>=4&&!b.b&&!(b.e&&steady())&&b.hp&&b.hp<=b.max*.12){b.hp=0;txt+=' 斬殺'}
 if(b.hp){
 if(b.i===0&&!b.saved&&b.hp<b.max/2){b.saved=true;b.shield+=sustain(b.max*.25*b.scale*(b.q[0]>=3?1.25:1));txt+='【不屈】'}
 if(b.i===5)gain(b,Math.round(8*b.scale))}
@@ -646,7 +703,7 @@ let value=(crit?'暴擊 ':'')+'−'+v+(counter?' 克制!':'')
 txt+='　'+b.name+' '+value+(b.hp?'':' 倒下')
 effect(a,b,value,counter?'#56ffeb':crit?'#ffcc57':a.e?'#ff859c':'#e1c2ff',crit||ult)
 heal(a,v*((a.bonus?.lifesteal||0)/100+(blood>=2?.1:0)+(i===9?.15*scale+(ult?.4:0):0)))}
-let col=x=>(x.e?1:-1)*(x.p%3)*(a.r===1?-1:1)
+let col=x=>(x.e?1:-1)*(x.p%3)*(a.e&&twist()?(edge()?1:-1):a.r===1?-1:1)
 foes.sort((x,y)=>y.taunt-x.taunt||col(x)-col(y)||x.hp-y.hp)
 let b=foes[0]
 a.cutting=false
@@ -734,7 +791,9 @@ function begin(){
 clearTimeout(autoTimer)
 if(battle||!allies().length)return
 document.querySelectorAll('.level').forEach(button=>button.disabled=true)
-closeViews();battle=true;$('#gear').disabled=true;fast=false;turn=0;sel=-1;setup()
+closeViews()
+if(auto&&twist()&&D.memo[memoKey()]&&D.memo[memoKey()].join()!==D.p.join()){home={p:[...D.p],equip:D.equip.map(x=>({...x}))};recall()}
+battle=true;$('#gear').disabled=true;fast=false;turn=0;sel=-1;setup()
 if(auto)document.querySelectorAll('#log > :not(.summary)').forEach(el=>el.remove())
 else $('#log').innerHTML=''
 if(D.skipDefault)return skipBattle()
@@ -743,11 +802,14 @@ function end(win){
 clearTimeout(castTimer);resumeMotion();pendingWin=null;fast=false
 if(fastLog.length){log(...fastLog);fastLog=[]}
 battle=false;$('#reset').disabled=false;$('#cast').textContent=''
+if(win&&twist())D.memo[memoKey()]=[...D.p]
+if(home){D.p=home.p;D.equip=home.equip;home=null}
 let n=D.n,g=win?320+100*n:70,s=win?15+(boss()?20:0):2
 D.g+=g;D.s+=s
 let big=n%5===0
 let loot=win?dropGear(big?1+Number(Math.random()<.4):Number(Math.random()<.35),n,big):''
 const clearedFinale=win&&n===MAX_STAGE
+D.fails=win?[0,0]:[n,D.fails[0]===n?D.fails[1]+1:1]
 if(clearedFinale)D.cleared=true
 else if(win)D.n++
 fx(win?6:7);render()
